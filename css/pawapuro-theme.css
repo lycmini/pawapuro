@@ -1,1 +1,524 @@
+/* =========================================================
+   css/pawapuro-theme.css
+   《パワプロ》主機質感介面 ＋ 守位 5 色階三色分段銘牌
+   ========================================================= */
+:root {
+  --bg-deep: #09162e;
+  --bg-panel: #102447;
+  --bg-card: #16325f;
+  --bg-card-alt: #1c3d72;
+  --border-gold: #f5c842;
+  --border-blue: #3b6db3;
+  --text-main: #f4f7fb;
+  --text-sub: #a8c0e4;
+  --accent-cyan: #38bdf8;
+  --accent-green: #22c55e;
+  --accent-red: #ef4444;
+  --accent-orange: #f97316;
+  --radius: 10px;
+}
 
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  background: radial-gradient(circle at top, #173569 0%, var(--bg-deep) 70%);
+  color: var(--text-main);
+  min-height: 100vh;
+}
+
+.hidden { display: none !important; }
+
+/* 整體殼層 */
+.pawa-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-bottom: 72px;
+}
+
+/* 頂部標題與狀態列 */
+.pawa-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: linear-gradient(180deg, #1b3f7a 0%, #0d2040 100%);
+  border-bottom: 3px solid var(--border-gold);
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.team-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.meta-chip {
+  background: rgba(6, 15, 34, 0.72);
+  border: 1px solid var(--border-blue);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.meta-chip.funds-low {
+  border-color: var(--accent-red);
+  color: #fca5a5;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 通知橫幅（2P 早送り同意請求 / 連線狀態） */
+.pawa-banner {
+  background: linear-gradient(90deg, #7c2d12, #b45309);
+  border-bottom: 2px solid var(--border-gold);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* 主內容 */
+.pawa-main {
+  flex: 1;
+  padding: 12px;
+}
+
+/* 底部導覽列 */
+.pawa-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  background: linear-gradient(180deg, #10274f 0%, #08152d 100%);
+  border-top: 2px solid var(--border-gold);
+  display: flex;
+  overflow-x: auto;
+  justify-content: safe center;
+  gap: 2px;
+  padding: 4px 6px;
+}
+
+.nav-btn {
+  flex: 0 0 auto;
+  min-width: 66px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-sub);
+  padding: 6px 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-btn .nav-ico { font-size: 1.05rem; }
+
+.nav-btn.active {
+  background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border-color: var(--border-gold);
+}
+
+/* 卡片與區塊 */
+.pawa-panel {
+  background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-panel) 100%);
+  border: 2px solid var(--border-blue);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+}
+
+.pawa-panel.gold-border {
+  border-color: var(--border-gold);
+}
+
+.panel-title {
+  margin: 0 0 10px 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid rgba(245, 200, 66, 0.45);
+  font-size: 1rem;
+  font-weight: 900;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 網格佈局 */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.split-pane {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 820px) {
+  .grid-2, .grid-3, .split-pane {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 按鈕（パワプロ立體光澤風格） */
+.btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-sm { padding: 4px 8px; font-size: 0.76rem; }
+.btn-gold { background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%); color: #111827; border-color: #fef08a; }
+.btn-green { background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); }
+.btn-red { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); }
+.btn-dark { background: linear-gradient(180deg, #334155 0%, #1e293b 100%); }
+
+/* 表單控制項 */
+select, input[type="text"], input[type="number"], textarea {
+  background: #0a1730;
+  color: #f8fafc;
+  border: 1px solid var(--border-blue);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+/* 表格 */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table.pawa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+table.pawa-table th {
+  background: #0c1d3c;
+  color: #fde68a;
+  padding: 6px 6px;
+  text-align: left;
+  border-bottom: 2px solid var(--border-gold);
+  white-space: nowrap;
+}
+
+table.pawa-table td {
+  padding: 6px 6px;
+  border-bottom: 1px solid rgba(59, 109, 179, 0.35);
+  white-space: nowrap;
+}
+
+table.pawa-table tr:hover td {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+/* =========================================================
+   選手名字 5 色階＋最多 3 色分段銘牌（原版パワプロ靈魂元素）
+   ========================================================= */
+.nameplate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 122px;
+  max-width: 180px;
+  height: 26px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1.5px solid #e2e8f0;
+  cursor: pointer;
+  vertical-align: middle;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.nameplate-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.nameplate-seg {
+  flex: 1;
+  height: 100%;
+}
+
+.nameplate-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-weight: 900;
+  font-size: 0.8rem;
+  color: #ffffff;
+  text-shadow:
+    -1px -1px 0 #0f172a,
+     1px -1px 0 #0f172a,
+    -1px  1px 0 #0f172a,
+     1px  1px 0 #0f172a;
+}
+
+.nameplate-pos-tag {
+  font-size: 0.68rem;
+  opacity: 0.95;
+  letter-spacing: -0.5px;
+}
+
+/* 星星數與等級色碼（S～G） */
+.star-badge {
+  display: inline-block;
+  background: linear-gradient(180deg, #422006, #1c1917);
+  color: #facc15;
+  border: 1px solid #f59e0b;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-weight: 900;
+  font-size: 0.78rem;
+}
+
+.rank-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  font-weight: 900;
+  font-size: 0.78rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.rank-S { background: linear-gradient(135deg, #ec4899, #db2777); }
+.rank-A { background: linear-gradient(135deg, #f43f5e, #be123c); }
+.rank-B { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.rank-C { background: linear-gradient(135deg, #f97316, #ea580c); }
+.rank-D { background: linear-gradient(135deg, #eab308, #ca8a04); color: #111827; text-shadow: none; }
+.rank-E { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.rank-F { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+.rank-G { background: linear-gradient(135deg, #64748b, #475569); }
+
+/* 特殊能力標籤（金特／青特／赤特） */
+.abil-chip {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  margin: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.abil-gold { background: linear-gradient(180deg, #fef08a 0%, #eab308 100%); color: #422006; }
+.abil-blue { background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%); color: #ffffff; }
+.abil-red  { background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%); color: #ffffff; }
+
+/* 狀態小徽章 */
+.tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.tag-slump  { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+.tag-injury { background: #78350f; color: #fde68a; border: 1px solid #f59e0b; }
+.tag-ikusei { background: #312e81; color: #c7d2fe; border: 1px solid #818cf8; }
+.tag-foreign { background: #064e3b; color: #a7f3d0; border: 1px solid #34d399; }
+
+/* 進度條 */
+.bar-track {
+  width: 100%;
+  height: 10px;
+  background: #081326;
+  border: 1px solid var(--border-blue);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #22c55e);
+}
+
+/* 選單列表卡片（外國人左欄／球探卡片） */
+.select-card {
+  background: rgba(9, 22, 46, 0.72);
+  border: 1.5px solid var(--border-blue);
+  border-radius: 8px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.select-card.selected {
+  border-color: var(--border-gold);
+  background: rgba(37, 99, 235, 0.25);
+}
+
+/* 彈窗 Modal */
+.pawa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(4, 10, 22, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.pawa-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #16325f 0%, #0d1f3e 100%);
+  border: 3px solid var(--border-gold);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+/* 吐司通知 */
+.pawa-toast-stack {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+}
+
+.toast-item {
+  background: rgba(15, 23, 42, 0.95);
+  border-left: 4px solid var(--border-gold);
+  color: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.toast-item.error { border-left-color: var(--accent-red); }
+.toast-item.success { border-left-color: var(--accent-green); }
+
+/* 日誌列表 */
+.log-list {
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.log-row {
+  background: rgba(8, 19, 38, 0.68);
+  padding: 5px 8px;
+  border-radius: 5px;
+  border-left: 3px solid var(--accent-cyan);
+}
+.log-row.log-injury { border-left-color: var(--accent-red); }
+.log-row.log-awakening { border-left-color: var(--border-gold); }
+.log-row.log-milestone { border-left-color: var(--accent-green); }
+
+/* 開局設定畫面 */
+.setup-hero {
+  max-width: 680px;
+  margin: 20px auto;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.stat-box {
+  background: rgba(8, 19, 38, 0.72);
+  border: 1px solid var(--border-blue);
+  border-radius: 7px;
+  padding: 8px;
+  text-align: center;
+}
+.stat-box .lbl { font-size: 0.72rem; color: var(--text-sub); }
+.stat-box .val { font-size: 1.05rem; font-weight: 900; margin-top: 2px; }
