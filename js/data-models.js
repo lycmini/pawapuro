@@ -563,59 +563,66 @@
 
   function generateTeamRoster(teamId, startYear) {
     const players = [];
-    const add = (mainPos, tier, extra) => {
+    const realList = (global.PawaSim.RealRosters && global.PawaSim.RealRosters.REAL_NPB_PLAYERS[teamId]) || [];
+
+    // 1. 優先建立真實 NPB 現役看板選手與台灣旅日好手
+    realList.forEach((row) => {
+      const [name, mainPos, subPosList, tb, age, tier, nationality, pitcherRole, presetAbils, presetCLead] = row;
+      const p = createPlayer({
+        name,
+        teamId,
+        mainPos,
+        tier,
+        age,
+        nationality,
+        pitcherRole: pitcherRole || undefined,
+        startYear
+      });
+      p.throws = tb[0] || 'R';
+      p.bats = tb[1] || 'R';
+
+      // 套用真實副守位（可觸發同滿適性依實際守備局數排序）
+      const mainVal = p.posProficiency[mainPos] || 85;
+      (subPosList || []).forEach((sp, idx) => {
+        p.posProficiency[sp] = idx === 0 && Math.random() < 0.35 ? mainVal : randInt(52, 82);
+        p.defensiveInnings[sp] = randInt(40, 280);
+      });
+
+      if (presetAbils && presetAbils.length > 0) {
+        p.abilities = presetAbils.slice();
+      }
+      if (mainPos === 'C' && presetCLead) {
+        p.catcherLead = presetCLead;
+      }
+      p.rosterStatus = tier === 'prospect' ? '2gun' : '1gun';
+      calculateStarRating(p);
+      players.push(p);
+    });
+
+    // 2. 自動補足各隊一二軍與育成陣容深度至 36 人
+    const addFill = (mainPos, tier, extra) => {
       players.push(createPlayer(Object.assign({ teamId, mainPos, tier, startYear }, extra || {})));
     };
 
-    // 投手 16 人
-    add('P', 'star',     { pitcherRole: 'SP' });
-    add('P', 'star',     { pitcherRole: 'CL' });
-    add('P', 'regular',  { pitcherRole: 'SP' });
-    add('P', 'regular',  { pitcherRole: 'SP' });
-    add('P', 'regular',  { pitcherRole: 'SP' });
-    add('P', 'regular',  { pitcherRole: 'RP' });
-    add('P', 'regular',  { pitcherRole: 'RP' });
-    add('P', 'regular',  { pitcherRole: 'RP' });
-    add('P', 'bench',    { pitcherRole: 'SP' });
-    add('P', 'bench',    { pitcherRole: 'RP' });
-    add('P', 'bench',    { pitcherRole: 'RP' });
-    add('P', 'prospect', { pitcherRole: 'SP' });
-    add('P', 'prospect', { pitcherRole: 'RP' });
-    add('P', 'ikusei',   { pitcherRole: 'SP' });
-
-    const tpeTeams = ['F', 'E', 'H', 'L'];
-    if (tpeTeams.includes(teamId)) {
-      add('P', 'regular', { pitcherRole: Math.random() < 0.5 ? 'SP' : 'RP', nationality: 'TPE' });
-    } else {
-      add('P', 'regular', { pitcherRole: pick(['SP', 'RP', 'CL']), nationality: pick(['USA', 'DOM', 'VEN', 'CUB']) });
+    while (players.filter((p) => p.isPitcher).length < 16) {
+      const idx = players.filter((p) => p.isPitcher).length;
+      if (idx === 15) addFill('P', 'ikusei', { pitcherRole: 'SP' });
+      else if (idx >= 13) addFill('P', 'prospect', { pitcherRole: 'RP' });
+      else addFill('P', 'bench', { pitcherRole: idx % 2 === 0 ? 'SP' : 'RP' });
     }
-    add('P', 'bench', { pitcherRole: 'RP', nationality: pick(['USA', 'DOM', 'VEN']) });
-
-    // 捕手 3 人
-    add('C', 'regular');
-    add('C', 'bench');
-    add('C', 'prospect');
-
-    // 內野手 9 人
-    add('1B', 'star');
-    add('2B', 'regular');
-    add('3B', 'star');
-    add('SS', 'regular');
-    add('1B', 'regular', { nationality: pick(['USA', 'DOM', 'CUB', 'VEN']) });
-    add('2B', 'bench');
-    add('3B', 'bench');
-    add('SS', 'prospect');
-    add('3B', 'ikusei');
-
-    // 外野手 8 人
-    add('CF', 'star');
-    add('LF', 'regular');
-    add('RF', 'regular');
-    add('LF', 'regular', { nationality: tpeTeams.includes(teamId) && Math.random() < 0.4 ? 'TPE' : pick(['USA', 'DOM', 'VEN']) });
-    add('CF', 'bench');
-    add('RF', 'bench');
-    add('RF', 'prospect');
-    add('CF', 'ikusei');
+    while (players.filter((p) => p.mainPos === 'C').length < 3) {
+      addFill('C', 'prospect');
+    }
+    const infPositions = ['1B', '2B', '3B', 'SS'];
+    while (players.filter((p) => infPositions.includes(p.mainPos)).length < 9) {
+      const cnt = players.filter((p) => infPositions.includes(p.mainPos)).length;
+      addFill(infPositions[cnt % 4], cnt === 8 ? 'ikusei' : 'bench');
+    }
+    const ofPositions = ['LF', 'CF', 'RF'];
+    while (players.filter((p) => ofPositions.includes(p.mainPos)).length < 8) {
+      const cnt = players.filter((p) => ofPositions.includes(p.mainPos)).length;
+      addFill(ofPositions[cnt % 3], cnt === 7 ? 'ikusei' : 'bench');
+    }
 
     let count1Gun = 0;
     players.forEach((p) => {
@@ -830,6 +837,7 @@
 
     return {
       version: '1.0.0',
+      lang: opts.lang || 'zh',   // ⬅ 在 version: '1.0.0', 正下方插入這一行
       mode,
       p1TeamId,
       p2TeamId,
