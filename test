@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>パワプロ風 ペナント模擬器 2026</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6;
+      --gold: #eab308; --red: #ef4444; --green: #22c55e; --orange: #f97316;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 1200px; margin: 0 auto; }
+    h1, h2, h3 { margin-bottom: 10px; }
+    button {
+      background: var(--accent); color: white; border: none; padding: 8px 16px;
+      border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.15s;
+    }
+    button:hover { filter: brightness(1.15); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.sec { background: #475569; }
+    button.warn { background: var(--orange); }
+    button.danger { background: var(--red); }
+    button.active { background: var(--gold); color: #000; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .flex { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* 能力值等級顏色 (實況野球風格) */
+    .rank { display: inline-block; width: 22px; text-align: center; font-weight: 900; border-radius: 4px; font-size: 12px; padding: 1px 0; }
+    .r-S { background: #f43f5e; color: #fff; }
+    .r-A { background: #ec4899; color: #fff; }
+    .r-B { background: #ef4444; color: #fff; }
+    .r-C { background: #f97316; color: #fff; }
+    .r-D { background: #eab308; color: #000; }
+    .r-E { background: #22c55e; color: #000; }
+    .r-F { background: #3b82f6; color: #fff; }
+    .r-G { background: #64748b; color: #fff; }
+
+    /* 特殊能力標籤 */
+    .ab-tag { font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: bold; background: #1d4ed8; color: #dbeafe; border: 1px solid #60a5fa; }
+    .ab-gold { background: #854d0e; color: #fef08a; border-color: #facc15; }
+    .ab-red { background: #7f1d1d; color: #fecaca; border-color: #f87171; }
+    .ab-flash { animation: pulse 0.6s infinite alternate; box-shadow: 0 0 8px #facc15; }
+    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+    /* 表格樣式 */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    th { background: #0f172a; color: var(--muted); cursor: pointer; user-select: none; }
+    th:hover { color: #fff; }
+    tr:hover { background: rgba(255,255,255,0.03); }
+
+    /* 棒球場壘包圖 */
+    .diamond { position: relative; width: 120px; height: 120px; margin: 10px auto; transform: rotate(45deg); border: 2px solid #475569; background: #14532d; }
+    .base { position: absolute; width: 24px; height: 24px; background: #334155; border: 2px solid #94a3b8; }
+    .base.on { background: var(--gold); border-color: #fff; box-shadow: 0 0 10px var(--gold); }
+    .b2 { top: -12px; left: -12px; }
+    .b1 { top: -12px; right: -12px; }
+    .b3 { bottom: -12px; left: -12px; }
+    .home { bottom: -12px; right: -12px; background: #fff; }
+
+    /* 文字速報區 */
+    .log-box { height: 260px; overflow-y: auto; background: #090d16; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 14px; line-height: 1.6; }
+    .log-hr { color: #facc15; font-weight: bold; }
+    .log-hit { color: #4ade80; }
+    .log-out { color: #94a3b8; }
+    .log-inn { color: #38bdf8; font-weight: bold; border-top: 1px dashed #334155; margin-top: 6px; padding-top: 4px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 開局模式選擇畫面 -->
+  <div id="setup-screen" class="card" style="max-width: 600px; margin: 40px auto; text-align: center;">
+    <h1>⚾ ペナント模擬器 2026</h1>
+    <p style="color: var(--muted); margin-bottom: 24px;">請選擇聯盟資料庫與你要執教的球隊</p>
+    
+    <div style="margin-bottom: 20px;">
+      <button id="btn-mode-fictional" class="active" onclick="selectRosterMode('fictional')">🌐 公開版：架空原創聯盟</button>
+      <button id="btn-mode-real" class="sec" onclick="selectRosterMode('real')">🛠️ 開發測試：2026 日職擬真名單</button>
+    </div>
+
+    <div id="team-select-list" style="display: grid; gap: 10px; margin-bottom: 20px;"></div>
+  </div>
+
+  <!-- 主遊戲畫面 -->
+  <div id="main-screen" class="hidden">
+    <!-- 頂部導覽列 -->
+    <div class="card flex between">
+      <div>
+        <strong id="header-team-name" style="font-size: 18px; color: var(--gold);"></strong>
+        <span id="header-date" style="margin-left: 12px; color: var(--muted);"></span>
+      </div>
+      <div class="flex">
+        <button id="nav-office" class="active" onclick="switchTab('office')">🏠 監督室 / 賽程</button>
+        <button id="nav-records" class="sec" onclick="switchTab('records')">📊 紀錄室 (詳細/進階)</button>
+        <button id="nav-roster" class="sec" onclick="switchTab('roster')">📋 一二軍名單</button>
+        <button class="danger" onclick="resetGame()" style="font-size: 12px; padding: 6px 10px;">重置</button>
+      </div>
+    </div>
+
+    <!-- 分頁 1: 監督室 -->
+    <div id="tab-office">
+      <div class="grid-2">
+        <div class="card">
+          <h3>📅 下一場比賽</h3>
+          <div id="next-match-info" style="margin: 16px 0; font-size: 16px;"></div>
+          <div class="flex">
+            <button onclick="openMatchView(false)">⏩ 進入比賽 (早送り)</button>
+            <button class="warn" onclick="openMatchView(true)">⏭️ 直接 Skip 本場</button>
+            <button class="sec" onclick="skipMultipleGames(7)">⏩⏩ Skip 7 場</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🏆 聯盟戰績表</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>排名</th><th>球隊</th><th>試合</th><th>勝</th><th>敗</th><th>和</th><th>勝率</th><th>勝差</th></tr>
+              </thead>
+              <tbody id="standings-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁 2: 比賽畫面 (早送り / Skip) -->
+    <div id="tab-match" class="hidden">
+      <div class="card">
+        <div class="flex between" style="margin-bottom: 12px;">
+          <h3 id="match-title">比賽進行中</h3>
+          <div class="flex">
+            <button id="btn-speed-1" onclick="setSimSpeed(600)">▶️ 1x 早送り</button>
+            <button id="btn-speed-5" class="active" onclick="setSimSpeed(120)">⏩ 5x 高速</button>
+            <button class="warn" onclick="finishMatchInstant()">⏭️ Skip 到結束</button>
+            <button id="btn-back-office" class="sec hidden" onclick="exitMatchView()">返回監督室</button>
+          </div>
+        </div>
+
+        <!-- 記分板 -->
+        <div class="table-wrap" style="margin-bottom: 16px;">
+          <table id="scoreboard-table">
+            <thead>
+              <tr><th>球隊</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>R</th><th>H</th><th>E</th></tr>
+            </thead>
+            <tbody id="scoreboard-body"></tbody>
+          </table>
+        </div>
+
+        <div class="grid-2">
+          <!-- 左側：壘包與投打對決 -->
+          <div style="background: #0f172a; padding: 14px; border-radius: 8px; border: 1px solid var(--border);">
+            <div class="flex between">
+              <div>
+                <div id="inning-display" style="font-size: 20px; font-weight: bold; color: var(--gold);">1局上</div>
+                <div id="outs-display" style="font-size: 16px; color: var(--red); margin-top: 4px;">●○○ 0 出局</div>
+              </div>
+              <div class="diamond">
+                <div id="base-2" class="base b2"></div>
+                <div id="base-1" class="base b1"></div>
+                <div id="base-3" class="base b3"></div>
+                <div class="base home"></div>
+              </div>
+            </div>
+            <hr style="border-color: var(--border); margin: 12px 0;" />
+            <div id="matchup-box"></div>
+          </div>
+
+          <!-- 右側：即時文字速報 -->
+          <div>
+            <div style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">📢 比賽即時速報</div>
+            <div id="play-log" class="log-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁 3: 紀錄室 (完整詳細與進階數據) -->
+    <div id="tab-records" class="hidden">
+      <div class="card">
+        <div class="flex between" style="margin-bottom: 12px;">
+          <div class="flex">
+            <button id="rec-type-bat" class="active" onclick="setRecordView('bat', null)">⚾ 野手成績</button>
+            <button id="rec-type-pit" class="sec" onclick="setRecordView('pit', null)">🔥 投手成績</button>
+            <span style="color: var(--border);">|</span>
+            <button id="rec-mode-basic" class="active" onclick="setRecordView(null, 'basic')">基礎詳細數據</button>
+            <button id="rec-mode-adv" class="sec" onclick="setRecordView(null, 'adv')">進階數據 (Sabermetrics)</button>
+          </div>
+          <div style="font-size: 12px; color: var(--muted);">💡 點擊表格欄位標題可進行排序</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="records-head"></thead>
+            <tbody id="records-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分頁 4: 球隊名單與能力檢視 -->
+    <div id="tab-roster" class="hidden">
+      <div class="card">
+        <h3>📋 選手能力一覽 (點擊切換一/二軍)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>狀態</th><th>守位</th><th>姓名</th><th>巧打</th><th>力量</th><th>走力</th><th>守備</th><th>球速/控球/體力</th><th>特殊能力</th></tr>
+            </thead>
+            <tbody id="roster-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==========================================
+// 1. 系統設定與版權開關
+// ==========================================
+// 【重要】將來公開給大家玩之前，把下面這行改成 true，測試用真實名單按鈕就會完全隱藏！
+const PUBLIC_RELEASE = false; 
+
+let currentRosterMode = 'fictional';
+let state = {
+  teams: [],
+  userTeamId: '',
+  schedule: [],
+  currentGameIdx: 0,
+  recType: 'bat',   // 'bat' | 'pit'
+  recMode: 'basic', // 'basic' | 'adv'
+  sortCol: 'avg',
+  sortAsc: false
+};
+
+// 能力值轉實況野球等級 (G~S)
+function getRankHTML(val) {
+  let r = 'G';
+  if (val >= 90) r = 'S';
+  else if (val >= 80) r = 'A';
+  else if (val >= 70) r = 'B';
+  else if (val >= 60) r = 'C';
+  else if (val >= 50) r = 'D';
+  else if (val >= 40) r = 'E';
+  else if (val >= 25) r = 'F';
+  return `<span class="rank r-${r}">${r}</span> ${val}`;
+}
+
+// ==========================================
+// 2. 資料庫：架空聯盟 vs 2026 測試名單
+// ==========================================
+const ABILITY_DICT = {
+  'CHANCE_A': { name: 'チャンスA', type: 'blue', desc: '得點圈打擊大幅上升' },
+  'POWER_HITTER': { name: 'パワーヒッター', type: 'blue', desc: '全壘打機率大幅提升' },
+  'AVE_HITTER': { name: 'アベレージヒッター', type: 'blue', desc: '安打機率大幅提升' },
+  'INTIMIDATOR': { name: '威圧感', type: 'gold', desc: '投手控球下降、打者能力上升' },
+  'DOCTOR_K': { name: '奪三振', type: 'blue', desc: '2好球後三振率大幅提升' },
+  'PINCH_A': { name: '対ピンチA', type: 'blue', desc: '壘上有人時投手能力上升' },
+  'CHANCE_F': { name: 'チャンスF', type: 'red', desc: '得點圈打擊下降' }
+};
+
+function createPlayer(id, name, pos, isPitcher, con, pow, spd, fld, vel, ctrl, stam, abs = [], squad = 1) {
+  return {
+    id, name, pos, isPitcher, squad,
+    con, pow, spd, fld, vel, ctrl, stam,
+    curStam: stam,
+    abs,
+    stats: {
+      // 野手基礎
+      g: 0, pa: 0, ab: 0, h: 0, b2: 0, b3: 0, hr: 0, rbi: 0, r: 0,
+      so: 0, bb: 0, hbp: 0, sh: 0, sf: 0, gdp: 0, sb: 0, cs: 0, e: 0,
+      // 投手基礎
+      pg: 0, gs: 0, w: 0, l: 0, sv: 0, hld: 0, outs: 0,
+      ph: 0, phr: 0, pso: 0, pbb: 0, phbp: 0, pr: 0, per: 0
+    }
+  };
+}
+
+function generateDatabase(mode) {
+  if (mode === 'real') {
+    // 2026 日職擬真測試名單
+    return [
+      {
+        id: 'T1', name: '阪神猛虎 (測試)', wins: 0, losses: 0, draws: 0,
+        players: [
+          createPlayer('p1', '近本 光司', 'CF', false, 84, 62, 92, 85, 0,0,0, ['AVE_HITTER']),
+          createPlayer('p2', '中野 拓夢', '2B', false, 76, 54, 86, 82, 0,0,0, []),
+          createPlayer('p3', '森下 翔太', 'RF', false, 78, 84, 72, 74, 0,0,0, ['CHANCE_A']),
+          createPlayer('p4', '佐藤 輝明', '3B', false, 74, 92, 75, 68, 0,0,0, ['POWER_HITTER', 'CHANCE_A']),
+          createPlayer('p5', '大山 悠輔', '1B', false, 75, 82, 62, 78, 0,0,0, ['CHANCE_A']),
+          createPlayer('p6', '前川 右京', 'LF', false, 74, 72, 65, 64, 0,0,0, []),
+          createPlayer('p7', '坂本 誠志郎', 'C', false, 64, 55, 52, 84, 0,0,0, []),
+          createPlayer('p8', '木浪 聖也', 'SS', false, 68, 56, 68, 76, 0,0,0, ['CHANCE_A']),
+          createPlayer('p9', '才木 浩人', 'P', true, 30, 35, 50, 65, 157, 82, 88, ['DOCTOR_K', 'PINCH_A']),
+          createPlayer('p10', '高橋 遙人', 'P', true, 25, 20, 55, 70, 153, 86, 80, ['DOCTOR_K']),
+          createPlayer('p11', '岩崎 優', 'P', true, 20, 20, 50, 65, 149, 85, 55, ['PINCH_A']),
+          createPlayer('p12', '井上 廣大', 'OF', false, 65, 76, 66, 62, 0,0,0, [], 2)
+        ]
+      },
+      {
+        id: 'T2', name: '軟銀鷹 (測試)', wins: 0, losses: 0, draws: 0,
+        players: [
+          createPlayer('s1', '周東 佑京', 'CF', false, 72, 50, 99, 84, 0,0,0, []),
+          createPlayer('s2', '今宮 健太', 'SS', false, 74, 66, 74, 88, 0,0,0, []),
+          createPlayer('s3', '柳田 悠岐', 'DH', false, 84, 88, 76, 70, 0,0,0, ['INTIMIDATOR', 'POWER_HITTER']),
+          createPlayer('s4', '近藤 健介', 'LF', false, 94, 85, 68, 74, 0,0,0, ['AVE_HITTER', 'CHANCE_A']),
+          createPlayer('s5', '栗原 陵矢', '3B', false, 82, 88, 70, 78, 0,0,0, ['POWER_HITTER', 'CHANCE_A']),
+          createPlayer('s6', '山川 穗高', '1B', false, 66, 94, 48, 65, 0,0,0, ['POWER_HITTER']),
+          createPlayer('s7', '牧原 大成', '2B', false, 76, 58, 82, 82, 0,0,0, []),
+          createPlayer('s8', '海野 隆司', 'C', false, 60, 58, 62, 78, 0,0,0, []),
+          createPlayer('s9', '有原 航平', 'P', true, 30, 30, 50, 72, 154, 86, 90, ['PINCH_A']),
+          createPlayer('s10', 'モイネロ', 'P', true, 25, 25, 60, 75, 158, 84, 85, ['DOCTOR_K']),
+          createPlayer('s11', 'オスナ', 'P', true, 20, 20, 45, 65, 157, 88, 55, ['PINCH_A']),
+          createPlayer('s12', '正木 智也', 'OF', false, 68, 74, 65, 66, 0,0,0, [], 2)
+        ]
+      },
+      {
+        id: 'T3', name: '西武獅 (測試)', wins: 0, losses: 0, draws: 0,
+        players: [
+          createPlayer('l1', '西川 愛也', 'CF', false, 72, 62, 82, 80, 0,0,0, []),
+          createPlayer('l2', '源田 壯亮', 'SS', false, 74, 52, 84, 95, 0,0,0, []),
+          createPlayer('l3', '外崎 修汰', '2B', false, 72, 72, 80, 84, 0,0,0, []),
+          createPlayer('l4', '中村 剛也', 'DH', false, 64, 88, 42, 55, 0,0,0, ['POWER_HITTER']),
+          createPlayer('l5', '佐藤 龍世', '3B', false, 72, 68, 64, 74, 0,0,0, ['CHANCE_A']),
+          createPlayer('l6', '渡部 健人', '1B', false, 60, 84, 50, 60, 0,0,0, []),
+          createPlayer('l7', '岸 潤一郎', 'LF', false, 68, 66, 72, 72, 0,0,0, []),
+          createPlayer('l8', '古賀 悠斗', 'C', false, 64, 60, 58, 80, 0,0,0, []),
+          createPlayer('l9', '平良 海馬', 'P', true, 30, 35, 55, 70, 160, 86, 86, ['DOCTOR_K', 'PINCH_A']),
+          createPlayer('l10', '今井 達也', 'P', true, 28, 30, 60, 72, 159, 78, 92, ['DOCTOR_K']),
+          createPlayer('l11', 'アブレイユ', 'P', true, 20, 20, 50, 65, 161, 76, 55, []),
+          createPlayer('l12', '蛭間 拓哉', 'OF', false, 66, 68, 74, 70, 0,0,0, [], 2)
+        ]
+      },
+      {
+        id: 'T4', name: '火腿鬥士 (測試)', wins: 0, losses: 0, draws: 0,
+        players: [
+          createPlayer('f1', '水谷 瞬', 'LF', false, 78, 74, 80, 68, 0,0,0, ['AVE_HITTER']),
+          createPlayer('f2', '松本 剛', 'CF', false, 80, 58, 82, 78, 0,0,0, []),
+          createPlayer('f3', '清宮 幸太郎', '3B', false, 74, 84, 64, 64, 0,0,0, ['POWER_HITTER']),
+          createPlayer('f4', 'レイエス', 'DH', false, 82, 94, 45, 50, 0,0,0, ['POWER_HITTER', 'INTIMIDATOR']),
+          createPlayer('f5', '万波 中正', 'RF', false, 70, 90, 78, 92, 0,0,0, ['POWER_HITTER']),
+          createPlayer('f6', '郡司 裕也', '1B', false, 76, 72, 60, 68, 0,0,0, ['CHANCE_A']),
+          createPlayer('f7', '水野 達稀', 'SS', false, 68, 64, 80, 78, 0,0,0, []),
+          createPlayer('f8', '田宮 裕涼', 'C', false, 75, 56, 78, 76, 0,0,0, []),
+          createPlayer('f9', '伊藤 大海', 'P', true, 35, 40, 60, 78, 156, 85, 94, ['DOCTOR_K', 'PINCH_A']),
+          createPlayer('f10', '山崎 福也', 'P', true, 45, 40, 55, 75, 148, 88, 85, []),
+          createPlayer('f11', '田中 正義', 'P', true, 20, 20, 55, 68, 158, 80, 55, ['DOCTOR_K']),
+          createPlayer('f12', '野村 佑希', 'IF', false, 68, 76, 62, 65, 0,0,0, [], 2)
+        ]
+      }
+    ];
+  } else {
+    // 架空原創聯盟 (公開版安全名單)
+    const teamNames = ['東京ブレイブス', '大阪サンダース', '名古屋ドラゴンズ', '福岡フェニックス'];
+    const lastNames = ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤', '吉田', '山田', '佐々木', '山口', '松本', '井上'];
+    const firstNames = ['翔太', '蓮', '陽翔', '湊', '蒼', '樹', '大翔', '悠真', '律', '朝陽', '健太', '拓海', '誠', '直樹', '剛', '龍一'];
+    const positions = ['CF', '2B', 'RF', '1B', '3B', 'LF', 'SS', 'C'];
+    
+    return teamNames.map((tName, tIdx) => {
+      const players = [];
+      for (let i = 0; i < 8; i++) {
+        const name = lastNames[(tIdx * 4 + i) % lastNames.length] + ' ' + firstNames[(tIdx * 3 + i * 2) % firstNames.length];
+        const isCleanup = (i === 2 || i === 3);
+        const con = isCleanup ? 72 + (i*3) : 64 + ((tIdx + i) * 3) % 22;
+        const pow = isCleanup ? 82 + (i*2) : 52 + ((tIdx * 2 + i) * 4) % 28;
+        const spd = isCleanup ? 62 : 70 + (i * 3) % 24;
+        const fld = 65 + (i * 4) % 25;
+        const abs = isCleanup ? ['POWER_HITTER', 'CHANCE_A'] : (i === 0 ? ['AVE_HITTER'] : []);
+        players.push(createPlayer(`f_${tIdx}_${i}`, name, positions[i], false, con, pow, spd, fld, 0,0,0, abs, 1));
+      }
+      // 3名一軍投手 + 1名二軍野手
+      players.push(createPlayer(`f_${tIdx}_p1`, lastNames[tIdx+10] + ' 隼人', 'P', true, 25,25,50,70, 154 + tIdx, 82, 88, ['DOCTOR_K'], 1));
+      players.push(createPlayer(`f_${tIdx}_p2`, lastNames[tIdx+6] + ' 陸', 'P', true, 25,25,50,70, 150 + tIdx, 80, 82, ['PINCH_A'], 1));
+      players.push(createPlayer(`f_${tIdx}_p3`, lastNames[tIdx+2] + ' 颯太', 'P', true, 20,20,50,65, 156, 84, 55, ['PINCH_A'], 1));
+      players.push(createPlayer(`f_${tIdx}_b2`, lastNames[tIdx+1] + ' 未来', 'OF', false, 62, 70, 74, 68, 0,0,0, [], 2));
+      return { id: `F${tIdx}`, name: tName, wins: 0, losses: 0, draws: 0, players };
+    });
+  }
+}
+
+// ==========================================
+// 3. 開局與賽程系統
+// ==========================================
+function initSetup() {
+  if (PUBLIC_RELEASE) {
+    document.getElementById('btn-mode-real').classList.add('hidden');
+  }
+  selectRosterMode('fictional');
+}
+
+function selectRosterMode(mode) {
+  currentRosterMode = mode;
+  document.getElementById('btn-mode-fictional').className = mode === 'fictional' ? 'active' : 'sec';
+  document.getElementById('btn-mode-real').className = mode === 'real' ? 'active' : 'sec';
+
+  const teams = generateDatabase(mode);
+  const container = document.getElementById('team-select-list');
+  container.innerHTML = teams.map(t => `
+    <div class="flex between" style="background: #0f172a; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);">
+      <strong>${t.name}</strong>
+      <button onclick="startNewSeason('${t.id}')">執教此隊 ➔</button>
+    </div>
+  `).join('');
+}
+
+function startNewSeason(userTeamId) {
+  state.teams = generateDatabase(currentRosterMode);
+  state.userTeamId = userTeamId;
+  state.schedule = [];
+  state.currentGameIdx = 0;
+
+  // 生成循環賽程 (共 36 場，每隊打 18 場)
+  for (let round = 0; round < 3; round++) {
+    for (let i = 0; i < state.teams.length; i++) {
+      for (let j = i + 1; j < state.teams.length; j++) {
+        const home = (round % 2 === 0) ? state.teams[i].id : state.teams[j].id;
+        const away = (round % 2 === 0) ? state.teams[j].id : state.teams[i].id;
+        state.schedule.push({ home, away, played: false, homeScore: 0, awayScore: 0 });
+      }
+    }
+  }
+
+  document.getElementById('setup-screen').classList.add('hidden');
+  document.getElementById('main-screen').classList.remove('hidden');
+  updateOfficeUI();
+}
+
+function resetGame() {
+  if (confirm('確定要放棄目前進度重新開始嗎？')) {
+    document.getElementById('main-screen').classList.add('hidden');
+    document.getElementById('setup-screen').classList.remove('hidden');
+  }
+}
+
+function getTeam(id) { return state.teams.find(t => t.id === id); }
+
+// ==========================================
+// 4. 監督室與畫面切換
+// ==========================================
+function switchTab(tab) {
+  ['office', 'match', 'records', 'roster'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.add('hidden');
+    const navBtn = document.getElementById(`nav-${t}`);
+    if (navBtn) navBtn.className = (t === tab) ? 'active' : 'sec';
+  });
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+  if (tab === 'office') updateOfficeUI();
+  if (tab === 'records') renderRecords();
+  if (tab === 'roster') renderRoster();
+}
+
+function updateOfficeUI() {
+  const userTeam = getTeam(state.userTeamId);
+  document.getElementById('header-team-name').innerText = `⚾ ${userTeam.name}`;
+  document.getElementById('header-date').innerText = `賽季進度：第 ${state.currentGameIdx} / ${state.schedule.length} 戰`;
+
+  // 找下一場包含玩家球隊的比賽（背景自動消化其他隊比賽）
+  while (state.currentGameIdx < state.schedule.length) {
+    const g = state.schedule[state.currentGameIdx];
+    if (g.home === state.userTeamId || g.away === state.userTeamId) break;
+    simulateInstantGame(g);
+    state.currentGameIdx++;
+  }
+
+  const nextDiv = document.getElementById('next-match-info');
+  if (state.currentGameIdx >= state.schedule.length) {
+    nextDiv.innerHTML = `<span style="color: var(--gold); font-weight: bold;">🎉 本賽季例行賽已全部結束！請前往「紀錄室」檢視最終數據與獎項。</span>`;
+  } else {
+    const nextG = state.schedule[state.currentGameIdx];
+    const awayT = getTeam(nextG.away);
+    const homeT = getTeam(nextG.home);
+    nextDiv.innerHTML = `<strong>${awayT.name}</strong> (客) 🆚 <strong>${homeT.name}</strong> (主)`;
+  }
+
+  // 更新戰績表
+  const sorted = [...state.teams].sort((a, b) => {
+    const pctA = a.wins / (a.wins + a.losses || 1);
+    const pctB = b.wins / (b.wins + b.losses || 1);
+    return pctB - pctA;
+  });
+  const top = sorted[0];
+  document.getElementById('standings-body').innerHTML = sorted.map((t, idx) => {
+    const g = t.wins + t.losses + t.draws;
+    const pct = (t.wins / (t.wins + t.losses || 1)).toFixed(3).replace(/^0/, '');
+    const gb = idx === 0 ? '-' : (((top.wins - t.wins) + (t.losses - top.losses)) / 2).toFixed(1);
+    const highlight = t.id === state.userTeamId ? 'style="background: rgba(234, 179, 8, 0.15); font-weight: bold;"' : '';
+    return `<tr ${highlight}><td>${idx + 1}</td><td>${t.name}</td><td>${g}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td><td>${pct}</td><td>${gb}</td></tr>`;
+  }).join('');
+}
+
+function skipMultipleGames(count) {
+  for (let i = 0; i < count; i++) {
+    if (state.currentGameIdx >= state.schedule.length) break;
+    const g = state.schedule[state.currentGameIdx];
+    simulateInstantGame(g);
+    state.currentGameIdx++;
+    // 同時消化直到下一場玩家比賽
+    while (state.currentGameIdx < state.schedule.length) {
+      const nextG = state.schedule[state.currentGameIdx];
+      if (nextG.home === state.userTeamId || nextG.away === state.userTeamId) break;
+      simulateInstantGame(nextG);
+      state.currentGameIdx++;
+    }
+  }
+  updateOfficeUI();
+}
+
+// ==========================================
+// 5. 核心比賽模擬引擎 (支援 Skip 與 早送り)
+// ==========================================
+let matchCtx = null;
+let simTimer = null;
+let simSpeed = 120;
+
+function createMatchContext(scheduleItem) {
+  const awayTeam = getTeam(scheduleItem.away);
+  const homeTeam = getTeam(scheduleItem.home);
+  
+  const getLineup = (team) => {
+    const batters = team.players.filter(p => !p.isPitcher && p.squad === 1);
+    const pitchers = team.players.filter(p => p.isPitcher && p.squad === 1);
+    // 輪替先發投手
+    const spIdx = (team.wins + team.losses + team.draws) % Math.min(2, pitchers.length);
+    const sp = pitchers[spIdx];
+    const rp = pitchers[pitchers.length - 1];
+    sp.curStam = sp.stam;
+    rp.curStam = rp.stam;
+    return { team, batters, sp, rp, curPitcher: sp, batIdx: 0 };
+  };
+
+  return {
+    scheduleItem,
+    away: getLineup(awayTeam),
+    home: getLineup(homeTeam),
+    inning: 1,
+    isBottom: false, // false: 上半(客攻), true: 下半(主攻)
+    outs: 0,
+    bases: [null, null, null], // [1壘, 2壘, 3壘] 存球員物件
+    scores: { away: Array(9).fill(0), home: Array(9).fill(0) },
+    hits: { away: 0, home: 0 },
+    errors: { away: 0, home: 0 },
+    isOver: false
+  };
+}
+
+// 單一打席演算 (實況野球數值與特能公式)
+function stepSingleAtBat(ctx) {
+  if (ctx.isOver) return null;
+
+  const off = ctx.isBottom ? ctx.home : ctx.away;
+  const def = ctx.isBottom ? ctx.away : ctx.home;
+  const batter = off.batters[off.batIdx % off.batters.length];
+  const pitcher = def.curPitcher;
+
+  // 檢查是否需要換投 (體力低於 25 或 7局後領先換守護神)
+  if (pitcher === def.sp && (pitcher.curStam < 25 || ctx.inning >= 8)) {
+    def.curPitcher = def.rp;
+    def.rp.stats.pg++;
+    return { type: 'sub', text: `🔄 ${def.team.name} 投手更換：${pitcher.name} 退場 ➔ ${def.rp.name} 登板！` };
+  }
+
+  const runnersOn = ctx.bases.filter(b => b !== null).length;
+  const risp = (ctx.bases[1] !== null || ctx.bases[2] !== null); // 得點圈有人
+
+  // 計算基礎攻守數值與特能加成
+  let bCon = batter.con;
+  let bPow = batter.pow;
+  let pCtrl = pitcher.ctrl;
+  let pVel = pitcher.vel;
+  let triggeredAbs = [];
+
+  if (risp && batter.abs.includes('CHANCE_A')) { bCon += 15; bPow += 10; triggeredAbs.push('チャンスA'); }
+  if (risp && batter.abs.includes('CHANCE_F')) { bCon -= 12; triggeredAbs.push('チャンスF'); }
+  if (batter.abs.includes('AVE_HITTER')) { bCon += 12; triggeredAbs.push('アベレージヒッター'); }
+  if (batter.abs.includes('POWER_HITTER')) { bPow += 15; triggeredAbs.push('パワーヒッター'); }
+  if (batter.abs.includes('INTIMIDATOR')) { pCtrl -= 12; bPow += 8; triggeredAbs.push('威圧感'); }
+  if (runnersOn > 0 && pitcher.abs.includes('PINCH_A')) { pCtrl += 12; pVel += 3; triggeredAbs.push('対ピンチA'); }
+  if (pitcher.abs.includes('DOCTOR_K')) { triggeredAbs.push('奪三振'); }
+
+  // 體力衰減影響
+  if (pitcher.curStam < 40) pCtrl -= (40 - pitcher.curStam) * 0.5;
+  pitcher.curStam = Math.max(0, pitcher.curStam - (3 + Math.random() * 2));
+
+  // 機率分布計算
+  const pitcherFactor = (pVel - 140) * 0.004 + (pCtrl - 60) * 0.002;
+  let probBB = Math.max(0.03, 0.09 - (pCtrl - 70) * 0.0015 + (batter.abs.includes('INTIMIDATOR') ? 0.03 : 0));
+  let probSO = Math.max(0.08, 0.19 + pitcherFactor - (bCon - 70) * 0.002 + (pitcher.abs.includes('DOCTOR_K') ? 0.06 : 0));
+  let probHR = Math.max(0.005, (bPow / 100) * 0.075 - pitcherFactor * 0.3);
+  let probHit = Math.max(0.12, (bCon / 100) * 0.31 - pitcherFactor * 0.5);
+
+  const roll = Math.random();
+  let outcome = '';
+  let logClass = 'log-out';
+  let runsScored = 0;
+
+  batter.stats.pa++;
+  off.batIdx++;
+
+  if (roll < probBB) {
+    // 四壞保送
+    outcome = `${batter.name} 選到四壞球保送`;
+    batter.stats.bb++;
+    pitcher.stats.pbb++;
+    runsScored = advanceRunnersWalk(ctx, batter);
+    logClass = 'log-hit';
+  } else if (roll < probBB + probSO) {
+    // 三振
+    outcome = `${batter.name} 揮棒落空遭到三振！`;
+    batter.stats.ab++; batter.stats.so++;
+    pitcher.stats.pso++; pitcher.stats.outs++;
+    ctx.outs++;
+  } else if (roll < probBB + probSO + probHR) {
+    // 全壘打
+    runsScored = 1 + runnersOn;
+    outcome = `💥 ${batter.name} 轟出${runsScored === 4 ? '滿貫' : runsScored > 1 ? runsScored + '分' : '陽春'}全壘打！！`;
+    batter.stats.ab++; batter.stats.h++; batter.stats.hr++; batter.stats.rbi += runsScored; batter.stats.r++;
+    ctx.bases.forEach(b => { if (b) b.stats.r++; });
+    ctx.bases = [null, null, null];
+    pitcher.stats.ph++; pitcher.stats.phr++; pitcher.stats.pr += runsScored; pitcher.stats.per += runsScored;
+    ctx.isBottom ? ctx.hits.home++ : ctx.hits.away++;
+    logClass = 'log-hr';
+  } else if (roll < probBB + probSO + probHR + probHit) {
+    // 安打 (一安 / 二安 / 三安)
+    const hitRoll = Math.random();
+    let basesToAdvance = 1;
+    let hitType = '一壘安打';
+    if (hitRoll < 0.04 && batter.spd > 75) { basesToAdvance = 3; hitType = '三壘安打'; batter.stats.b3++; }
+    else if (hitRoll < 0.24) { basesToAdvance = 2; hitType = '二壘安打'; batter.stats.b2++; }
+
+    outcome = `🔥 ${batter.name} 擊出${hitType}！`;
+    batter.stats.ab++; batter.stats.h++;
+    pitcher.stats.ph++;
+    ctx.isBottom ? ctx.hits.home++ : ctx.hits.away++;
+    runsScored = advanceRunnersHit(ctx, batter, basesToAdvance);
+    batter.stats.rbi += runsScored;
+    pitcher.stats.pr += runsScored; pitcher.stats.per += runsScored;
+    logClass = 'log-hit';
+  } else {
+    // 場內出局 (滾地球 / 飛球 / 雙殺)
+    batter.stats.ab++;
+    if (ctx.outs < 2 && ctx.bases[0] !== null && Math.random() < 0.28) {
+      outcome = `${batter.name} 擊出游擊方向雙殺打！`;
+      ctx.bases[0] = null;
+      ctx.outs += 2;
+      batter.stats.gdp++;
+      pitcher.stats.outs += 2;
+    } else {
+      const isFly = Math.random() < 0.5;
+      outcome = `${batter.name} 擊出${isFly ? '外野飛球' : '內野滾地球'}出局`;
+      ctx.outs++;
+      pitcher.stats.outs++;
+      // 三壘有人高飛犧牲打
+      if (isFly && ctx.outs < 3 && ctx.bases[2] !== null && Math.random() < 0.45) {
+        ctx.bases[2].stats.r++;
+        ctx.bases[2] = null;
+        runsScored = 1;
+        batter.stats.ab--; batter.stats.sf++; batter.stats.rbi++;
+        pitcher.stats.pr++; pitcher.stats.per++;
+        outcome = `${batter.name} 擊出高飛犧牲打，三壘跑者回本壘得分！`;
+        logClass = 'log-hit';
+      }
+    }
+  }
+
+  // 記錄得分
+  if (runsScored > 0) {
+    const innIdx = ctx.inning - 1;
+    if (ctx.isBottom) ctx.scores.home[innIdx] += runsScored;
+    else ctx.scores.away[innIdx] += runsScored;
+  }
+
+  // 檢查 9 局下半再見比賽
+  const totalAway = ctx.scores.away.reduce((a, b) => a + b, 0);
+  const totalHome = ctx.scores.home.reduce((a, b) => a + b, 0);
+  if (ctx.inning >= 9 && ctx.isBottom && totalHome > totalAway) {
+    finalizeMatch(ctx);
+    return { type: 'play', text: outcome + ' 【再見比賽！】', logClass, batter, pitcher, triggeredAbs };
+  }
+
+  // 檢查換局
+  let inningMsg = '';
+  if (ctx.outs >= 3) {
+    ctx.outs = 0;
+    ctx.bases = [null, null, null];
+    if (!ctx.isBottom) {
+      // 9局上半結束若主隊已領先，比賽直接結束
+      if (ctx.inning >= 9 && totalHome > totalAway) {
+        finalizeMatch(ctx);
+        return { type: 'play', text: outcome + ' 【比賽結束】', logClass, batter, pitcher, triggeredAbs };
+      }
+      ctx.isBottom = true;
+      inningMsg = `--- ${ctx.inning}局下半 ${ctx.home.team.name} 進攻 ---`;
+    } else {
+      if (ctx.inning >= 9) {
+        finalizeMatch(ctx);
+        return { type: 'play', text: outcome + ' 【比賽結束】', logClass, batter, pitcher, triggeredAbs };
+      }
+      ctx.inning++;
+      ctx.isBottom = false;
+      inningMsg = `--- ${ctx.inning}局上半 ${ctx.away.team.name} 進攻 ---`;
+    }
+  }
+
+  return { type: 'play', text: outcome, logClass, inningMsg, batter, pitcher, triggeredAbs };
+}
+
+function advanceRunnersWalk(ctx, batter) {
+  let runs = 0;
+  if (ctx.bases[0] && ctx.bases[1] && ctx.bases[2]) { ctx.bases[2].stats.r++; runs++; }
+  if (ctx.bases[0] && ctx.bases[1]) ctx.bases[2] = ctx.bases[1];
+  if (ctx.bases[0]) ctx.bases[1] = ctx.bases[0];
+  ctx.bases[0] = batter;
+  return runs;
+}
+
+function advanceRunnersHit(ctx, batter, basesAdv) {
+  let runs = 0;
+  for (let i = 2; i >= 0; i--) {
+    if (ctx.bases[i]) {
+      const dest = i + basesAdv;
+      if (dest >= 3) { ctx.bases[i].stats.r++; runs++; }
+      else { ctx.bases[dest] = ctx.bases[i]; }
+      ctx.bases[i] = null;
+    }
+  }
+  ctx.bases[basesAdv - 1] = batter;
+  return runs;
+}
+
+function finalizeMatch(ctx) {
+  if (ctx.isOver) return;
+  ctx.isOver = true;
+
+  // 累加全隊出賽場次
+  [...ctx.away.batters, ...ctx.home.batters].forEach(p => p.stats.g++);
+  ctx.away.sp.stats.pg++; ctx.away.sp.stats.gs++;
+  ctx.home.sp.stats.pg++; ctx.home.sp.stats.gs++;
+
+  const awayR = ctx.scores.away.reduce((a, b) => a + b, 0);
+  const homeR = ctx.scores.home.reduce((a, b) => a + b, 0);
+  ctx.scheduleItem.played = true;
+  ctx.scheduleItem.awayScore = awayR;
+  ctx.scheduleItem.homeScore = homeR;
+
+  if (awayR > homeR) {
+    ctx.away.team.wins++; ctx.home.team.losses++;
+    ctx.away.sp.stats.w++; ctx.home.sp.stats.l++;
+    if (awayR - homeR <= 3 && ctx.away.curPitcher === ctx.away.rp) ctx.away.rp.stats.sv++;
+  } else if (homeR > awayR) {
+    ctx.home.team.wins++; ctx.away.team.losses++;
+    ctx.home.sp.stats.w++; ctx.away.sp.stats.l++;
+    if (homeR - awayR <= 3 && ctx.home.curPitcher === ctx.home.rp) ctx.home.rp.stats.sv++;
+  } else {
+    ctx.away.team.draws++; ctx.home.team.draws++;
+  }
+}
+
+function simulateInstantGame(scheduleItem) {
+  const ctx = createMatchContext(scheduleItem);
+  while (!ctx.isOver) {
+    stepSingleAtBat(ctx);
+  }
+  return ctx;
+}
+
+// ==========================================
+// 6. 比賽畫面 UI 控制 (早送り / Skip)
+// ==========================================
+function openMatchView(instantSkip) {
+  if (state.currentGameIdx >= state.schedule.length) return;
+  const g = state.schedule[state.currentGameIdx];
+  matchCtx = createMatchContext(g);
+
+  switchTab('match');
+  document.getElementById('btn-back-office').classList.add('hidden');
+  document.getElementById('play-log').innerHTML = `<div class="log-inn">--- 1局上半 ${matchCtx.away.team.name} 進攻 ---</div>`;
+  document.getElementById('match-title').innerText = `${matchCtx.away.team.name} vs ${matchCtx.home.team.name}`;
+
+  if (instantSkip) {
+    finishMatchInstant();
+  } else {
+    renderMatchBoard(null);
+    startSimLoop();
+  }
+}
+
+function setSimSpeed(ms) {
+  simSpeed = ms;
+  document.getElementById('btn-speed-1').className = ms === 600 ? 'active' : 'sec';
+  document.getElementById('btn-speed-5').className = ms === 120 ? 'active' : 'sec';
+  if (simTimer) { clearInterval(simTimer); startSimLoop(); }
+}
+
+function startSimLoop() {
+  if (simTimer) clearInterval(simTimer);
+  simTimer = setInterval(() => {
+    const res = stepSingleAtBat(matchCtx);
+    renderMatchBoard(res);
+    if (matchCtx.isOver) {
+      clearInterval(simTimer);
+      onMatchFinished();
+    }
+  }, simSpeed);
+}
+
+function finishMatchInstant() {
+  if (simTimer) clearInterval(simTimer);
+  let lastRes = null;
+  while (!matchCtx.isOver) {
+    lastRes = stepSingleAtBat(matchCtx);
+    if (lastRes && (lastRes.logClass === 'log-hr' || lastRes.type === 'sub')) {
+      appendLog(lastRes);
+    }
+  }
+  renderMatchBoard(lastRes);
+  onMatchFinished();
+}
+
+function onMatchFinished() {
+  const awayR = matchCtx.scores.away.reduce((a, b) => a + b, 0);
+  const homeR = matchCtx.scores.home.reduce((a, b) => a + b, 0);
+  document.getElementById('match-title').innerText = `🏁 比賽結束：${matchCtx.away.team.name} ${awayR} - ${homeR} ${matchCtx.home.team.name}`;
+  document.getElementById('btn-back-office').classList.remove('hidden');
+  state.currentGameIdx++;
+}
+
+function exitMatchView() {
+  switchTab('office');
+}
+
+function appendLog(res) {
+  if (!res) return;
+  const logBox = document.getElementById('play-log');
+  const abBadge = (res.triggeredAbs && res.triggeredAbs.length > 0)
+    ? ` <span style="color:#facc15; font-size:12px;">[特能發動: ${res.triggeredAbs.join(', ')}]</span>` : '';
+  logBox.innerHTML += `<div class="${res.logClass || ''}">${res.text}${abBadge}</div>`;
+  if (res.inningMsg && !matchCtx.isOver) {
+    logBox.innerHTML += `<div class="log-inn">${res.inningMsg}</div>`;
+  }
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function renderMatchBoard(res) {
+  if (res) appendLog(res);
+
+  // 更新記分板
+  const awayR = matchCtx.scores.away.reduce((a, b) => a + b, 0);
+  const homeR = matchCtx.scores.home.reduce((a, b) => a + b, 0);
+  document.getElementById('scoreboard-body').innerHTML = `
+    <tr>
+      <td><strong>${matchCtx.away.team.name}</strong></td>
+      ${matchCtx.scores.away.map((s, i) => `<td>${(i + 1 <= matchCtx.inning) ? s : ''}</td>`).join('')}
+      <td style="color:var(--gold); font-weight:bold;">${awayR}</td><td>${matchCtx.hits.away}</td><td>0</td>
+    </tr>
+    <tr>
+      <td><strong>${matchCtx.home.team.name}</strong></td>
+      ${matchCtx.scores.home.map((s, i) => `<td>${(i + 1 < matchCtx.inning || (i + 1 === matchCtx.inning && matchCtx.isBottom)) ? s : ''}</td>`).join('')}
+      <td style="color:var(--gold); font-weight:bold;">${homeR}</td><td>${matchCtx.hits.home}</td><td>0</td>
+    </tr>
+  `;
+
+  // 更新壘包與局數
+  document.getElementById('inning-display').innerText = `${matchCtx.inning}局${matchCtx.isBottom ? '下半' : '上半'}`;
+  document.getElementById('outs-display').innerText = `${'●'.repeat(matchCtx.outs)}${'○'.repeat(3 - matchCtx.outs)} ${matchCtx.outs} 出局`;
+  document.getElementById('base-1').className = `base b1 ${matchCtx.bases[0] ? 'on' : ''}`;
+  document.getElementById('base-2').className = `base b2 ${matchCtx.bases[1] ? 'on' : ''}`;
+  document.getElementById('base-3').className = `base b3 ${matchCtx.bases[2] ? 'on' : ''}`;
+
+  // 更新投打對決卡片
+  const off = matchCtx.isBottom ? matchCtx.home : matchCtx.away;
+  const def = matchCtx.isBottom ? matchCtx.away : matchCtx.home;
+  const curBat = off.batters[off.batIdx % off.batters.length];
+  const curPit = def.curPitcher;
+  const triggered = (res && res.triggeredAbs) ? res.triggeredAbs : [];
+
+  const renderAbs = (abs) => abs.map(code => {
+    const info = ABILITY_DICT[code];
+    const isFlash = triggered.includes(info.name) ? 'ab-flash' : '';
+    return `<span class="ab-tag ab-${info.type} ${isFlash}">${info.name}</span>`;
+  }).join(' ');
+
+  document.getElementById('matchup-box').innerHTML = `
+    <div style="margin-bottom: 10px;">
+      <div style="font-size:12px; color:var(--muted);">⚾ 投手 (${def.team.name})</div>
+      <div class="flex between">
+        <strong>${curPit.name}</strong>
+        <span>球速 ${curPit.vel}km | 體力 ${Math.round(curPit.curStam)}/${curPit.stam}</span>
+      </div>
+      <div style="margin-top:4px;">${renderAbs(curPit.abs)}</div>
+    </div>
+    <div>
+      <div style="font-size:12px; color:var(--muted);">🏏 打者 (${off.team.name})</div>
+      <div class="flex between">
+        <strong>${curBat.name} (${curBat.pos})</strong>
+        <span>巧打 ${getRankHTML(curBat.con)} | 力量 ${getRankHTML(curBat.pow)}</span>
+      </div>
+      <div style="margin-top:4px;">${renderAbs(curBat.abs)}</div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 7. 紀錄室：詳細數據 & 進階數據 (Sabermetrics)
+// ==========================================
+function setRecordView(type, mode) {
+  if (type) {
+    state.recType = type;
+    state.sortCol = type === 'bat' ? 'avg' : 'era';
+    state.sortAsc = type === 'pit'; // ERA 預設由小到大
+  }
+  if (mode) state.recMode = mode;
+
+  document.getElementById('rec-type-bat').className = state.recType === 'bat' ? 'active' : 'sec';
+  document.getElementById('rec-type-pit').className = state.recType === 'pit' ? 'active' : 'sec';
+  document.getElementById('rec-mode-basic').className = state.recMode === 'basic' ? 'active' : 'sec';
+  document.getElementById('rec-mode-adv').className = state.recMode === 'adv' ? 'active' : 'sec';
+  renderRecords();
+}
+
+function sortRecords(col) {
+  if (state.sortCol === col) state.sortAsc = !state.sortAsc;
+  else { state.sortCol = col; state.sortAsc = (col === 'era' || col === 'fip' || col === 'whip'); }
+  renderRecords();
+}
+
+// 計算野手進階數據
+function calcBatterMetrics(p) {
+  const s = p.stats;
+  const b1 = s.h - s.b2 - s.b3 - s.hr;
+  const tb = b1 + s.b2 * 2 + s.b3 * 3 + s.hr * 4;
+  const avg = s.ab > 0 ? s.h / s.ab : 0;
+  const obpDenom = s.ab + s.bb + s.hbp + s.sf;
+  const obp = obpDenom > 0 ? (s.h + s.bb + s.hbp) / obpDenom : 0;
+  const slg = s.ab > 0 ? tb / s.ab : 0;
+  const ops = obp + slg;
+  const iso = slg - avg;
+  const babipDenom = s.ab - s.so - s.hr + s.sf;
+  const babip = babipDenom > 0 ? (s.h - s.hr) / babipDenom : 0;
+  // wOBA 標準權重係數
+  const woba = obpDenom > 0 ? (0.69 * s.bb + 0.72 * s.hbp + 0.89 * b1 + 1.27 * s.b2 + 1.62 * s.b3 + 2.10 * s.hr) / obpDenom : 0;
+  // RC27 (每27個出局數創造得分)
+  const rc = ((s.h + s.bb) * tb) / (s.ab + s.bb || 1);
+  const outsMade = (s.ab - s.h) + s.sh + s.sf + s.cs + s.gdp;
+  const rc27 = outsMade > 0 ? (rc / outsMade) * 27 : 0;
+  const wrcPlus = Math.round((woba / 0.320) * 100);
+
+  return { ...s, avg, obp, slg, ops, iso, babip, woba, rc27, wrcPlus };
+}
+
+// 計算投手進階數據
+function calcPitcherMetrics(p) {
+  const s = p.stats;
+  const ip = s.outs / 3;
+  const ipDisplay = `${Math.floor(s.outs / 3)}.${s.outs % 3}`;
+  const era = ip > 0 ? (s.per * 9) / ip : 0;
+  const whip = ip > 0 ? (s.ph + s.pbb) / ip : 0;
+  const k9 = ip > 0 ? (s.pso * 9) / ip : 0;
+  const bb9 = ip > 0 ? (s.pbb * 9) / ip : 0;
+  const kbb = s.pbb > 0 ? s.pso / s.pbb : s.pso;
+  // FIP = ((13*HR) + (3*(BB+HBP)) - (2*K)) / IP + 3.10
+  const fip = ip > 0 ? ((13 * s.phr + 3 * (s.pbb + s.phbp) - 2 * s.pso) / ip) + 3.10 : 0;
+  const lobDenom = s.ph + s.pbb + s.phbp - 1.4 * s.phr;
+  const lobPct = lobDenom > 0 ? ((s.ph + s.pbb + s.phbp - s.pr) / lobDenom) * 100 : 0;
+
+  return { ...s, ip, ipDisplay, era, whip, k9, bb9, kbb, fip, lobPct };
+}
+
+function renderRecords() {
+  const head = document.getElementById('records-head');
+  const body = document.getElementById('records-body');
+  let allPlayers = [];
+  state.teams.forEach(t => t.players.forEach(p => allPlayers.push({ ...p, teamName: t.name })));
+
+  if (state.recType === 'bat') {
+    const batters = allPlayers.filter(p => !p.isPitcher).map(p => ({ p, m: calcBatterMetrics(p) }));
+    batters.sort((a, b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
+
+    if (state.recMode === 'basic') {
+      head.innerHTML = `<tr>
+        <th>選手</th><th>球隊</th>
+        <th onclick="sortRecords('avg')">打擊率</th><th onclick="sortRecords('g')">試合</th>
+        <th onclick="sortRecords('pa')">打席</th><th onclick="sortRecords('ab')">打數</th>
+        <th onclick="sortRecords('h')">安打</th><th onclick="sortRecords('b2')">二安</th>
+        <th onclick="sortRecords('b3')">三安</th><th onclick="sortRecords('hr')">全壘打</th>
+        <th onclick="sortRecords('rbi')">打點</th><th onclick="sortRecords('r')">得分</th>
+        <th onclick="sortRecords('so')">三振</th><th onclick="sortRecords('bb')">四壞</th>
+        <th onclick="sortRecords('sf')">犧飛</th><th onclick="sortRecords('gdp')">雙殺</th>
+      </tr>`;
+      body.innerHTML = batters.map(({ p, m }) => `<tr>
+        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
+        <td style="color:var(--gold); font-weight:bold;">${m.avg.toFixed(3).replace(/^0/, '')}</td>
+        <td>${m.g}</td><td>${m.pa}</td><td>${m.ab}</td><td>${m.h}</td><td>${m.b2}</td><td>${m.b3}</td>
+        <td style="color:var(--red); font-weight:bold;">${m.hr}</td><td>${m.rbi}</td><td>${m.r}</td>
+        <td>${m.so}</td><td>${m.bb}</td><td>${m.sf}</td><td>${m.gdp}</td>
+      </tr>`).join('');
+    } else {
+      head.innerHTML = `<tr>
+        <th>選手</th><th>球隊</th>
+        <th onclick="sortRecords('ops')">OPS</th><th onclick="sortRecords('obp')">上壘率(OBP)</th>
+        <th onclick="sortRecords('slg')">長打率(SLG)</th><th onclick="sortRecords('woba')">wOBA</th>
+        <th onclick="sortRecords('wrcPlus')">wRC+</th><th onclick="sortRecords('rc27')">RC27</th>
+        <th onclick="sortRecords('iso')">純長打(ISO)</th><th onclick="sortRecords('babip')">BABIP</th>
+      </tr>`;
+      body.innerHTML = batters.map(({ p, m }) => `<tr>
+        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
+        <td style="color:var(--gold); font-weight:bold;">${m.ops.toFixed(3)}</td>
+        <td>${m.obp.toFixed(3).replace(/^0/, '')}</td><td>${m.slg.toFixed(3).replace(/^0/, '')}</td>
+        <td style="color:#38bdf8; font-weight:bold;">${m.woba.toFixed(3).replace(/^0/, '')}</td>
+        <td>${m.wrcPlus}</td><td>${m.rc27.toFixed(2)}</td>
+        <td>${m.iso.toFixed(3).replace(/^0/, '')}</td><td>${m.babip.toFixed(3).replace(/^0/, '')}</td>
+      </tr>`).join('');
+    }
+  } else {
+    const pitchers = allPlayers.filter(p => p.isPitcher).map(p => ({ p, m: calcPitcherMetrics(p) }));
+    pitchers.sort((a, b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
+
+    if (state.recMode === 'basic') {
+      head.innerHTML = `<tr>
+        <th>投手</th><th>球隊</th>
+        <th onclick="sortRecords('era')">防禦率</th><th onclick="sortRecords('pg')">登板</th>
+        <th onclick="sortRecords('w')">勝</th><th onclick="sortRecords('l')">敗</th>
+        <th onclick="sortRecords('sv')">救援</th><th onclick="sortRecords('ip')">局數</th>
+        <th onclick="sortRecords('ph')">被安打</th><th onclick="sortRecords('phr')">被全壘打</th>
+        <th onclick="sortRecords('pso')">奪三振</th><th onclick="sortRecords('pbb')">與四球</th>
+        <th onclick="sortRecords('per')">自責分</th>
+      </tr>`;
+      body.innerHTML = pitchers.map(({ p, m }) => `<tr>
+        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
+        <td style="color:var(--gold); font-weight:bold;">${m.era.toFixed(2)}</td>
+        <td>${m.pg}</td><td>${m.w}</td><td>${m.l}</td><td>${m.sv}</td><td>${m.ipDisplay}</td>
+        <td>${m.ph}</td><td>${m.phr}</td><td style="color:#4ade80;">${m.pso}</td><td>${m.pbb}</td><td>${m.per}</td>
+      </tr>`).join('');
+    } else {
+      head.innerHTML = `<tr>
+        <th>投手</th><th>球隊</th>
+        <th onclick="sortRecords('fip')">FIP</th><th onclick="sortRecords('whip')">WHIP</th>
+        <th onclick="sortRecords('k9')">奪三振率(K/9)</th><th onclick="sortRecords('bb9')">保送率(BB/9)</th>
+        <th onclick="sortRecords('kbb')">K/BB</th><th onclick="sortRecords('lobPct')">殘壘率(LOB%)</th>
+      </tr>`;
+      body.innerHTML = pitchers.map(({ p, m }) => `<tr>
+        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
+        <td style="color:#38bdf8; font-weight:bold;">${m.fip.toFixed(2)}</td>
+        <td style="color:var(--gold); font-weight:bold;">${m.whip.toFixed(2)}</td>
+        <td>${m.k9.toFixed(2)}</td><td>${m.bb9.toFixed(2)}</td>
+        <td>${m.kbb.toFixed(2)}</td><td>${m.lobPct.toFixed(1)}%</td>
+      </tr>`).join('');
+    }
+  }
+}
+
+// ==========================================
+// 8. 一二軍名單管理
+// ==========================================
+function toggleSquad(playerId) {
+  const team = getTeam(state.userTeamId);
+  const p = team.players.find(x => x.id === playerId);
+  if (p) {
+    p.squad = p.squad === 1 ? 2 : 1;
+    renderRoster();
+  }
+}
+
+function renderRoster() {
+  const team = getTeam(state.userTeamId);
+  document.getElementById('roster-body').innerHTML = team.players.map(p => {
+    const absHTML = p.abs.map(c => `<span class="ab-tag ab-${ABILITY_DICT[c].type}">${ABILITY_DICT[c].name}</span>`).join(' ');
+    const pitStats = p.isPitcher ? `${p.vel}km / 控${getRankHTML(p.ctrl)} / 體${getRankHTML(p.stam)}` : '-';
+    return `<tr>
+      <td><button class="${p.squad === 1 ? 'active' : 'sec'}" style="padding:3px 8px; font-size:12px;" onclick="toggleSquad('${p.id}')">${p.squad === 1 ? '一軍' : '二軍'}</button></td>
+      <td>${p.pos}</td>
+      <td><strong>${p.name}</strong></td>
+      <td>${p.isPitcher ? '-' : getRankHTML(p.con)}</td>
+      <td>${p.isPitcher ? '-' : getRankHTML(p.pow)}</td>
+      <td>${p.isPitcher ? '-' : getRankHTML(p.spd)}</td>
+      <td>${getRankHTML(p.fld)}</td>
+      <td>${pitStats}</td>
+      <td>${absHTML || '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// 啟動初始化
+initSetup();
+</script>
+</body>
+</html>
