@@ -101,6 +101,13 @@
           <p style="font-size:0.84rem;color:var(--text-sub);margin-top:0;">
             全 12 球團平等初始資金（18 億円）起跑・動態浮動潛力與王牌低潮・國內球探 4 維度選秀・2P 獨立不撞人外國人・WBC 20隊／12強 16隊／APBC 4隊國際賽。
           </p>
+          <div style="margin-bottom:10px;display:flex;justify-content:flex-end;align-items:center;gap:6px;">
+            <span style="font-size:0.8rem;color:#fde68a;">🌐 語言 / 言語：</span>
+            <select data-change="setup-field" data-field="lang">
+              <option value="zh" ${uiState.setup.lang !== 'ja' ? 'selected' : ''}>繁體中文（保留日職原版術語）</option>
+              <option value="ja" ${uiState.setup.lang === 'ja' ? 'selected' : ''}>日本語</option>
+            </select>
+          </div>
 
           <div class="grid-2">
             <div>
@@ -210,6 +217,9 @@
       </div>
 
       <div class="header-controls">
+      <button class="btn btn-sm btn-dark" data-action="toggle-lang" title="切換介面語言">
+          🌐 ${state.lang === 'ja' ? '日本語' : '繁中'}
+        </button>
         ${isFF ? `
           <button class="btn btn-red" data-action="stop-ff">⏹ 即刻停止早送り</button>
         ` : (state.phase === 'spring_camp' || state.phase === 'regular') ? `
@@ -228,17 +238,18 @@
 
   function renderNav(state, uiState) {
     if (!state) return '';
+    const isJa = state.lang === 'ja';
     const tabs = [
-      { id: 'home',      ico: '🏟️', label: '首頁・順位' },
-      { id: 'roster',    ico: '👥', label: '12隊・陣容' },
-      { id: 'training',  ico: '🏋️', label: '練習・集訓' },
-      { id: 'club',      ico: '💰', label: '財務・評分' },
-      { id: 'scout',     ico: '🔍', label: '球探・選秀' },
-      { id: 'foreign',   ico: '✈️', label: '新外国人' },
-      { id: 'records',   ico: '🏆', label: '紀錄室' },
-      { id: 'offseason', ico: '📝', label: '季後・談薪' },
-      { id: 'intl',      ico: '🌍', label: '國際賽' },
-      { id: 'system',    ico: '⚙️', label: '存檔・連線' }
+      { id: 'home',      ico: '🏟️', label: isJa ? 'ホーム・順位' : '首頁・順位' },
+      { id: 'roster',    ico: '👥', label: isJa ? '12球団・選手' : '12隊・陣容' },
+      { id: 'training',  ico: '🏋️', label: isJa ? '練習・キャンプ' : '練習・集訓' },
+      { id: 'club',      ico: '💰', label: isJa ? '経営・評価' : '財務・評分' },
+      { id: 'scout',     ico: '🔍', label: isJa ? 'スカウト・指名' : '球探・選秀' },
+      { id: 'foreign',   ico: '✈️', label: isJa ? '新外国人' : '新外国人' },
+      { id: 'records',   ico: '🏆', label: isJa ? '記録室' : '紀錄室' },
+      { id: 'offseason', ico: '📝', label: isJa ? '契約更改' : '季後・談薪' },
+      { id: 'intl',      ico: '🌍', label: isJa ? '国際大会' : '國際賽' },
+      { id: 'system',    ico: '⚙️', label: isJa ? 'セーブ・通信' : '存檔・連線' }
     ];
     return tabs.map((t) => `
       <button class="nav-btn ${uiState.tab === t.id ? 'active' : ''}" data-action="goto-tab" data-tab="${t.id}">
@@ -247,7 +258,6 @@
       </button>
     `).join('');
   }
-
   // =========================================================
   // 3. 首頁（順位表、早送り自動煞車開關、近期賽果與日誌）
   // =========================================================
