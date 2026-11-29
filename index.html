@@ -9,7 +9,7 @@
 <body>
 <div class="app-wrap">
 
-  <!-- ================= 開幕・球団選択画面 ================= -->
+  <!-- 開幕・球団選択画面 -->
   <div id="setup-screen" class="pw-card setup-card">
     <div class="setup-banner">
       <div class="setup-top-row">
@@ -37,10 +37,9 @@
     </div>
   </div>
 
-  <!-- ================= メイン画面（パワプロ2026 3カラム構成） ================= -->
+  <!-- メイン画面（パワプロ2026 3カラム構成） -->
   <div id="main-screen" class="hidden">
 
-    <!-- 頂部球団ステータスバー -->
     <header class="pw-topbar">
       <div class="topbar-left">
         <span class="pw-logo-sm">パワプロ 2026</span>
@@ -59,56 +58,46 @@
       </div>
     </header>
 
-    <!-- 3カラム本体：左メニュー / 中メイン領域 / 右セ・パ順位表 -->
     <div class="pw-shell">
 
-      <!-- 左カラム：ペナント指令コマンド -->
+      <!-- 左カラム -->
       <aside class="pw-sidebar">
         <button id="nav-cal" class="cmd-btn cmd-orange active" onclick="switchTab('cal')">
-          <span class="cmd-ico">⚾</span>
-          <span data-i18n="nav_cal">試合・日程表</span>
+          <span class="cmd-ico">⚾</span><span data-i18n="nav_cal">試合・日程表</span>
         </button>
         <button id="nav-saihai" class="cmd-btn cmd-blue" onclick="switchTab('saihai')">
-          <span class="cmd-ico">🧢</span>
-          <span data-i18n="nav_saihai">監督采配</span>
+          <span class="cmd-ico">🧢</span><span data-i18n="nav_saihai">監督采配</span>
         </button>
         <button id="nav-train" class="cmd-btn cmd-teal" onclick="switchTab('train')">
-          <span class="cmd-ico">🏋️</span>
-          <span data-i18n="nav_train">練習設定・設備</span>
+          <span class="cmd-ico">🏋️</span><span data-i18n="nav_train">練習設定・設備</span>
         </button>
         <button id="nav-farm" class="cmd-btn cmd-indigo" onclick="switchTab('farm')">
-          <span class="cmd-ico">🔁</span>
-          <span data-i18n="nav_farm">一二軍・育成枠</span>
+          <span class="cmd-ico">🔁</span><span data-i18n="nav_farm">一二軍・育成枠</span>
         </button>
         <button id="nav-acquire" class="cmd-btn cmd-green" onclick="switchTab('acquire')">
-          <span class="cmd-ico">🤝</span>
-          <span data-i18n="nav_acquire">新戦力・補強</span>
+          <span class="cmd-ico">🤝</span><span data-i18n="nav_acquire">新戦力・補強</span>
         </button>
         <button id="nav-rec" class="cmd-btn cmd-purple" onclick="switchTab('rec')">
-          <span class="cmd-ico">📊</span>
-          <span data-i18n="nav_rec">記録室・名球会</span>
+          <span class="cmd-ico">📊</span><span data-i18n="nav_rec">記録室・名球会</span>
         </button>
         <button id="nav-ros" class="cmd-btn cmd-slate" onclick="switchTab('ros')">
-          <span class="cmd-ico">📋</span>
-          <span data-i18n="nav_ros">12球団データ</span>
+          <span class="cmd-ico">📋</span><span data-i18n="nav_ros">12球団データ</span>
         </button>
 
-        <!-- 左下：戦力診断ミニカード -->
         <div class="side-diag-card">
           <div class="side-diag-hdr" data-i18n="diag_title">📡 戦力診断</div>
           <div id="side-diag-body" class="side-diag-body"></div>
         </div>
       </aside>
 
-      <!-- 中央カラム：各機能タブ -->
+      <!-- 中央カラム -->
       <main class="pw-main-area">
 
-        <!-- タブ1：日程表＆監督室ダッシュボード -->
+        <!-- タブ1：日程表 -->
         <section id="tab-cal">
           <div id="intl-banner" class="intl-banner hidden"></div>
           <div id="ff-banner" class="ff-banner hidden" data-i18n="ff_running">ペナント日程を早送り中...</div>
 
-          <!-- 日程操作バー -->
           <div class="pw-card pad-sm">
             <div class="flex between">
               <div class="flex">
@@ -123,21 +112,17 @@
             </div>
           </div>
 
-          <!-- 球団状況サマリー（最近5戦・投打ランク・注目状態） -->
           <div class="pw-card pad-sm team-hud-grid">
             <div id="hud-recent"></div>
             <div id="hud-ranks"></div>
             <div id="hud-alerts"></div>
           </div>
 
-          <!-- 3日間カレンダー -->
           <div id="cal-grid" class="cal-grid"></div>
-
-          <!-- ニュース速報ティッカー -->
           <div id="news-ticker" class="news-ticker">📢 2026年ペナント開幕！全試合DH制・143試合の熱戦が幕を開けます。</div>
         </section>
 
-        <!-- タブ2：単場スキップ（試合前確認 ＆ 試合後 Box Score） -->
+        <!-- タブ2：単場スキップ -->
         <section id="tab-skip" class="hidden">
           <div id="skip-setup-box" class="pw-card">
             <div class="card-hdr">
@@ -152,13 +137,13 @@
             </div>
             <div class="grid-2 pad-md">
               <div>
-                <h3 class="sec-title" data-i18n="skip_lineup">🏏 本日のスタメン（DH制）</h3>
+                <h3 class="sec-title">🏏 本日のスタメン（DH制）</h3>
                 <div id="skip-order-table" class="table-wrap"></div>
               </div>
               <div>
-                <h3 class="sec-title" data-i18n="skip_sp">🔥 先発投手・調子確認</h3>
+                <h3 class="sec-title">🔥 先発投手・調子確認</h3>
                 <div class="pad-xs">
-                  <label class="lbl-bold" data-i18n="lbl_today_sp">本日の先発：</label>
+                  <label class="lbl-bold">本日の先発：</label>
                   <select id="skip-sp-sel" class="pw-sel" onchange="updateSpWarn()"></select>
                   <div id="skip-sp-warn" class="warn-box"></div>
                 </div>
@@ -193,7 +178,7 @@
           </div>
         </section>
 
-        <!-- タブ3：監督采配（打順変更・6人ローテ・勝利の方程式・戦術方針） -->
+        <!-- タブ3：監督采配 -->
         <section id="tab-saihai" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
@@ -205,40 +190,37 @@
               <button class="pw-btn blue sm" onclick="autoOptimizeLineup()" data-i18n="btn_saber_order">⚡ 現代野球科学で自動編成</button>
             </div>
 
-            <!-- サブ1：原版2カラム打順変更 -->
             <div id="sh-panel-order" class="pad-md">
-              <div class="info-strip" data-i18n="order_hint">
+              <div class="info-strip">
                 左のスタメン（1〜9番）と右の控え野手をクリックして簡単入替！🔒固定ロックで自動変更を防止します。
               </div>
               <div class="order-dual">
                 <div>
-                  <div class="sub-hdr-blue" data-i18n="lbl_starters">スタメン（1〜9番・全試合DH制）</div>
+                  <div class="sub-hdr-blue">スタメン（1〜9番・全試合DH制）</div>
                   <div id="saihai-starters" class="order-list"></div>
                 </div>
                 <div>
-                  <div class="sub-hdr-slate" data-i18n="lbl_bench">一軍控え野手（代打・代走・守備固め設定）</div>
+                  <div class="sub-hdr-slate">一軍控え野手（代打・代走・守備固め設定）</div>
                   <div id="saihai-bench" class="order-list"></div>
                 </div>
               </div>
-              <!-- 下部：選択選手リアルタイム比較バー -->
               <div id="order-compare-bar" class="compare-bar">
                 選手をクリックすると能力・適性・特殊能力の比較が表示されます。
               </div>
             </div>
 
-            <!-- サブ2：6人ローテーション ＆ 牛棚役割（勝利の方程式） -->
             <div id="sh-panel-pit" class="pad-md hidden">
               <div class="grid-2">
                 <div>
-                  <div class="sub-hdr-blue" data-i18n="lbl_rot6">先発ローテーション（厳格6人制・中6日基準）</div>
+                  <div class="sub-hdr-blue">先発ローテーション（厳格6人制・中6日基準）</div>
                   <div id="saihai-rot-list" class="table-wrap"></div>
                 </div>
                 <div>
-                  <div class="sub-hdr-orange" data-i18n="lbl_bullpen">リリーフ起用法（勝利の方程式・連投制限）</div>
+                  <div class="sub-hdr-orange">リリーフ起用法（勝利の方程式・連投制限）</div>
                   <div class="pad-xs flex between" style="background:#f1f5f9; border-bottom:1px solid #cbd5e1;">
                     <label class="chk-lbl">
                       <input type="checkbox" id="chk-no-3consec" checked onchange="saveSaihaiTactics()" />
-                      <span data-i18n="lbl_no3">中継ぎ3連投禁止（過労自動回避）</span>
+                      <span>中継ぎ3連投禁止（過労自動回避）</span>
                     </label>
                     <select id="rot-interval-sel" class="pw-sel sm" onchange="saveSaihaiTactics()">
                       <option value="6">中6日厳守（標準）</option>
@@ -250,13 +232,12 @@
               </div>
             </div>
 
-            <!-- サブ3：チーム戦術スライダー -->
             <div id="sh-panel-tactic" class="pad-md hidden">
               <div class="grid-2">
                 <div class="tactic-box">
-                  <h3 class="sec-title" data-i18n="tac_atk">⚔️ 攻撃戦術</h3>
+                  <h3 class="sec-title">⚔️ 攻撃戦術</h3>
                   <div class="tactic-row">
-                    <label data-i18n="tac_swing">打撃方針</label>
+                    <label>打撃方針</label>
                     <select id="tac-atk-plan" class="pw-sel" onchange="saveSaihaiTactics()">
                       <option value="BAL">バランス（標準）</option>
                       <option value="AGG">積極打撃（初球狙い・長打UP）</option>
@@ -265,7 +246,7 @@
                     </select>
                   </div>
                   <div class="tactic-row">
-                    <label data-i18n="tac_steal">盗塁積極度</label>
+                    <label>盗塁積極度</label>
                     <select id="tac-steal" class="pw-sel" onchange="saveSaihaiTactics()">
                       <option value="LOW">消極的（成功率最優先）</option>
                       <option value="MID" selected>普通</option>
@@ -273,7 +254,7 @@
                     </select>
                   </div>
                   <div class="tactic-row">
-                    <label data-i18n="tac_bunt">バント（犠打）頻度</label>
+                    <label>バント（犠打）頻度</label>
                     <select id="tac-bunt" class="pw-sel" onchange="saveSaihaiTactics()">
                       <option value="LOW" selected>少ない（現代野球・打たせる）</option>
                       <option value="MID">普通（終盤接戦のみ）</option>
@@ -282,9 +263,9 @@
                   </div>
                 </div>
                 <div class="tactic-box">
-                  <h3 class="sec-title" data-i18n="tac_pit">🛡️ 継投・守備采配</h3>
+                  <h3 class="sec-title">🛡️ 継投・守備采配</h3>
                   <div class="tactic-row">
-                    <label data-i18n="tac_hook">先発継投タイミング</label>
+                    <label>先発継投タイミング</label>
                     <select id="tac-pit-plan" class="pw-sel" onchange="saveSaihaiTactics()">
                       <option value="EQ">勝利の方程式重視（100球 / 残25%）</option>
                       <option value="ACE">エース信頼（118球 / 残15%まで続投）</option>
@@ -292,7 +273,7 @@
                     </select>
                   </div>
                   <div class="tactic-row">
-                    <label data-i18n="tac_defsub">終盤の守備固め</label>
+                    <label>終盤の守備固め</label>
                     <select id="tac-defsub" class="pw-sel" onchange="saveSaihaiTactics()">
                       <option value="ON" selected>自動投入（8回以降リード時）</option>
                       <option value="OFF">投入しない（打力維持）</option>
@@ -304,13 +285,13 @@
           </div>
         </section>
 
-        <!-- タブ4：独立「練習設定・球団設備投資」 -->
+        <!-- タブ4：練習設定・設備 -->
         <section id="tab-train" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
               <h2 data-i18n="train_title">🏋️ 練習設定・育成指示・球団設備投資</h2>
               <div class="flex">
-                <label class="lbl-bold" data-i18n="lbl_team_train">チーム全体練習方針：</label>
+                <label class="lbl-bold">チーム全体練習方針：</label>
                 <select id="team-train-plan" class="pw-sel" onchange="saveTeamTrainPlan()">
                   <option value="BAL">バランス強化（標準）</option>
                   <option value="BAT">打撃特化（ミート・パワーUP）</option>
@@ -321,25 +302,16 @@
               </div>
             </div>
 
-            <!-- 球団設備・スカウト網・メディカル班投資（資金P活用） -->
             <div class="pad-md">
               <div class="grid-3" id="facility-cards" style="margin-bottom:12px;"></div>
-
-              <div class="info-strip" data-i18n="train_hint">
+              <div class="info-strip">
                 重点強化枠（★）は最大3名まで指定可能（成長速度×1.8倍）。「成績不振」の選手は調整メニューで早期回復します。
               </div>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>★</th>
-                      <th data-i18n="col_name">選手名</th>
-                      <th data-i18n="col_pos">守</th>
-                      <th data-i18n="col_age">年齢</th>
-                      <th data-i18n="col_type">成長型</th>
-                      <th data-i18n="col_cond">調子・状態</th>
-                      <th data-i18n="col_menu">個別練習メニュー</th>
-                      <th data-i18n="col_prog">練習進捗</th>
+                      <th>★</th><th>選手名</th><th>守</th><th>年齢</th><th>成長型</th><th>調子・状態</th><th>個別練習メニュー</th><th>練習進捗</th>
                     </tr>
                   </thead>
                   <tbody id="train-player-body"></tbody>
@@ -349,7 +321,7 @@
           </div>
         </section>
 
-        <!-- タブ5：一軍・二軍登録 ＆ 支配下70人枠・育成制度 -->
+        <!-- タブ5：一二軍・育成枠 -->
         <section id="tab-farm" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
@@ -362,37 +334,36 @@
             <div class="pad-md">
               <div class="grid-2" style="margin-bottom:14px;">
                 <div>
-                  <div class="sub-hdr-blue" id="hdr-1gun">一軍出場選手登録（上限31名）</div>
+                  <div class="sub-hdr-blue">一軍出場選手登録（上限31名）</div>
                   <div class="table-wrap"><table id="tbl-1gun"></table></div>
                 </div>
                 <div>
-                  <div class="sub-hdr-slate" id="hdr-2gun">二軍支配下選手（ファーム待機）</div>
+                  <div class="sub-hdr-slate">二軍支配下選手（ファーム待機）</div>
                   <div class="table-wrap"><table id="tbl-2gun"></table></div>
                 </div>
               </div>
               <div>
-                <div class="sub-hdr-green" id="hdr-ikusei">🌱 育成選手リスト（3桁背番号・支配下枠外）</div>
+                <div class="sub-hdr-green">🌱 育成選手リスト（3桁背番号・支配下枠外）</div>
                 <div class="table-wrap"><table id="tbl-ikusei"></table></div>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- タブ6：新戦力補強（ドラフト調査・新外国人・自由契約・トレード） -->
+        <!-- タブ6：新戦力・補強 -->
         <section id="tab-acquire" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
               <div class="flex">
-                <button id="acq-sub-draft" class="pw-btn gold sm" onclick="setAcqTab('draft')" data-i18n="acq_draft">🎓 ドラフト事前調査</button>
-                <button id="acq-sub-foreign" class="pw-btn sec sm" onclick="setAcqTab('foreign')" data-i18n="acq_for">✈️ 新外国人スカウト</button>
-                <button id="acq-sub-fa" class="pw-btn sec sm" onclick="setAcqTab('fa')" data-i18n="acq_fa">📝 自由契約選手</button>
-                <button id="acq-sub-trade" class="pw-btn sec sm" onclick="setAcqTab('trade')" data-i18n="acq_trade">🔄 トレード申請</button>
+                <button id="acq-sub-draft" class="pw-btn gold sm" onclick="setAcqTab('draft')">🎓 ドラフト事前調査</button>
+                <button id="acq-sub-foreign" class="pw-btn sec sm" onclick="setAcqTab('foreign')">✈️ 新外国人スカウト</button>
+                <button id="acq-sub-fa" class="pw-btn sec sm" onclick="setAcqTab('fa')">📝 自由契約選手</button>
+                <button id="acq-sub-trade" class="pw-btn sec sm" onclick="setAcqTab('trade')">🔄 トレード申請</button>
               </div>
               <span class="sub-txt">※ 10,000 P ＝ 1億円（支配下上限70名・7/31期限）</span>
             </div>
 
             <div class="pad-md">
-              <!-- ドラフト事前調査 -->
               <div id="acq-panel-draft">
                 <div id="draft-status-bar" class="info-strip"></div>
                 <div class="table-wrap">
@@ -405,7 +376,6 @@
                 </div>
               </div>
 
-              <!-- 新外国人 -->
               <div id="acq-panel-foreign" class="hidden">
                 <div class="flex between info-strip">
                   <span>海外スカウトに依頼してMLB/3A級の助っ人候補を発掘します（発掘費：5,000 P）。</span>
@@ -419,7 +389,6 @@
                 </div>
               </div>
 
-              <!-- 自由契約 -->
               <div id="acq-panel-fa" class="hidden">
                 <div class="table-wrap">
                   <table>
@@ -429,7 +398,6 @@
                 </div>
               </div>
 
-              <!-- トレード -->
               <div id="acq-panel-trade" class="hidden">
                 <div class="grid-2">
                   <div class="tactic-box">
@@ -455,7 +423,7 @@
           </div>
         </section>
 
-        <!-- タブ7：ポストシーズン ＆ オフシーズン9段階ウィザード（自球団操作・他11球団CPU） -->
+        <!-- タブ7：ポストシーズン・オフシーズン -->
         <section id="tab-offseason" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
@@ -465,13 +433,12 @@
               </div>
               <button id="off-next-btn" class="pw-btn orange" onclick="nextOffseasonStage()">次の段階へ進む ➔</button>
             </div>
-            <!-- 9段階ステップバー -->
             <div id="off-stepper" class="off-stepper"></div>
             <div id="off-stage-body" class="pad-md"></div>
           </div>
         </section>
 
-        <!-- タブ8：記録室（打撃・投手・守備指標 [TZR/POS Adj/Def/FRM/BLK]・WAR・名球会） -->
+        <!-- タブ8：記録室 -->
         <section id="tab-rec" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
@@ -494,7 +461,6 @@
             </div>
 
             <div class="pad-md">
-              <!-- 守備指標専用フィルターバー -->
               <div id="def-filter-ui" class="def-filter-card hidden">
                 <div class="pos-pills" id="def-pos-pills"></div>
                 <div class="flex between">
@@ -525,7 +491,7 @@
           </div>
         </section>
 
-        <!-- タブ9：12球団選手データ一覧 -->
+        <!-- タブ9：12球団データ -->
         <section id="tab-ros" class="hidden">
           <div class="pw-card">
             <div class="card-hdr">
@@ -557,7 +523,7 @@
 
       </main>
 
-      <!-- 右カラム：常設 セ・パ順位表＆国際大会カード -->
+      <!-- 右カラム -->
       <aside class="pw-rightbar">
         <div class="st-card">
           <div class="lg-bar lg-c" data-i18n="lg_c_short">セ・リーグ</div>
@@ -576,17 +542,17 @@
     </div>
   </div>
 
-  <!-- ================= パワプロ2026 原版左右分割 選手能力確認モーダル ================= -->
+  <!-- 選手能力確認モーダル -->
   <div id="player-modal" class="modal-bg hidden" onclick="if(event.target===this) closePlayerModal()">
     <div class="pw-profile-modal" id="player-modal-body"></div>
   </div>
 
-  <!-- ================= 国際大会（WBC/五輪/12強/APBC）速報モーダル ================= -->
+  <!-- 国際大会速報モーダル -->
   <div id="intl-modal" class="modal-bg hidden" onclick="if(event.target===this) closeIntlModal()">
     <div class="pw-card modal-box-lg" id="intl-modal-body"></div>
   </div>
 
-  <!-- ================= FA人的補償 プロテクト設定モーダル（28人 / 2028〜30人） ================= -->
+  <!-- FAプロテクトモーダル -->
   <div id="protect-modal" class="modal-bg hidden">
     <div class="pw-card modal-box-lg" id="protect-modal-body"></div>
   </div>
