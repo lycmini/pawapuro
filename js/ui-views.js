@@ -374,8 +374,108 @@
     const myTeam = state.teams[activeId];
     const tradeTargetId = uiState.tradeTargetTeamId || D().TEAMS_CONFIG.find((t) => t.id !== activeId).id;
     const tradeTargetTeam = state.teams[tradeTargetId];
+    // ---------------------------------------------------------
+    // 監督 Order 采配面板（1~9棒打順・守備位置・6人先發輪值・牛棚定位）
+    // ---------------------------------------------------------
+    let orderPanelHtml = '';
+    if (viewingOwn) {
+      const active1Gun = myTeam.roster.filter((p) => p.rosterStatus === '1gun' && p.injuryDays === 0);
+      const batters1Gun = active1Gun.filter((p) => !p.isPitcher).sort((a, b) => b.stars - a.stars);
+      const pitchers1Gun = active1Gun.filter((p) => p.isPitcher).sort((a, b) => b.stars - a.stars);
+      const fieldPosOptions = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH'];
+
+      // 確保至少有 9 個打順槽位與 6 個輪值槽位
+      const lineupSlots = Array.from({ length: 9 }, (_, i) => myTeam.lineupIds[i] || (batters1Gun[i] && batters1Gun[i].id) || '');
+      const rotSlots = Array.from({ length: 6 }, (_, i) => myTeam.rotationIds[i] || (pitchers1Gun[i] && pitchers1Gun[i].id) || '');
+      if (!myTeam.lineupPosMap) myTeam.lineupPosMap = {};
+
+      orderPanelHtml = `
+        <div class="pawa-panel gold-border">
+          <h3 class="panel-title">
+            <span>📋 監督オーダー采配（打順・守備位置・先發輪值・牛棚起用）</span>
+            <button class="btn btn-sm btn-gold" data-action="auto-lineup">✨ 一鍵自動最佳オーダー</button>
+          </h3>
+          <div class="grid-2">
+            <!-- 左側：1~9 棒先發打線與守備配置 -->
+            <div>
+              <strong style="font-size:0.82rem;color:#fde68a;">⚾ 先發打線（1～9 番オーダー）</strong>
+              <table class="pawa-table" style="margin-top:6px;">
+                <thead><tr><th>打順</th><th>起用選手（一軍）</th><th>守備</th><th>★</th></tr></thead>
+                <tbody>
+                  ${lineupSlots.map((pid, idx) => {
+                    const currP = batters1Gun.find((b) => b.id === pid) || batters1Gun[idx];
+                    const chosenPos = currP ? (myTeam.lineupPosMap[currP.id] || currP.mainPos) : 'DH';
+                    return `
+                      <tr>
+                        <td><strong>${idx + 1}番</strong></td>
+                        <td>
+                          <select data-change="set-lineup-slot" data-slot="${idx}" style="width:100%;">
+                            ${batters1Gun.map((b) =>
+                              `<option value="${b.id}" ${currP && b.id === currP.id ? 'selected' : ''}>${esc(b.name)} (${D().POS_LABEL_JA[b.mainPos]} ★${b.stars})</option>`
+                            ).join('')}
+                          </select>
+                        </td>
+                        <td>
+                          <select data-change="set-lineup-pos" data-player-id="${currP ? currP.id : ''}">
+                            ${fieldPosOptions.map((pos) =>
+                              `<option value="${pos}" ${chosenPos === pos ? 'selected' : ''}>${pos === 'DH' ? 'DH' : D().POS_LABEL_JA[pos]}</option>`
+                            ).join('')}
+                          </select>
+                        </td>
+                        <td><span class="star-badge">★${currP ? currP.stars : '-'}</span></td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 右側：6 人先發輪值 ＋ 中繼／守護神定位 -->
+            <div>
+              <strong style="font-size:0.82rem;color:#fde68a;">🔥 先發投手ローテーション（6 人輪值）</strong>
+              <table class="pawa-table" style="margin-top:6px;">
+                <thead><tr><th>輪值</th><th>先發投手</th><th>球速</th><th>★</th></tr></thead>
+                <tbody>
+                  ${rotSlots.map((pid, idx) => {
+                    const currSp = pitchers1Gun.find((p) => p.id === pid) || pitchers1Gun[idx];
+                    return `
+                      <tr>
+                        <td><strong>第${idx + 1}先發</strong></td>
+                        <td>
+                          <select data-change="set-rotation-slot" data-slot="${idx}" style="width:100%;">
+                            ${pitchers1Gun.map((p) =>
+                              `<option value="${p.id}" ${currSp && p.id === currSp.id ? 'selected' : ''}>${esc(p.name)} (スタミナ${p.pitching.stamina} ★${p.stars})</option>`
+                            ).join('')}
+                          </select>
+                        </td>
+                        <td>${currSp ? currSp.pitching.velocity + 'km' : '-'}</td>
+                        <td><span class="star-badge">★${currSp ? currSp.stars : '-'}</span></td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+
+              <div style="margin-top:10px;">
+                <strong style="font-size:0.82rem;color:#93c5fd;">🛡️ ブルペン中繼・守護神起用役割（一軍投手）</strong>
+                <div style="max-height:150px;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+                  ${pitchers1Gun.map((p) => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(8,19,38,0.65);padding:4px 8px;border-radius:5px;font-size:0.78rem;">
+                      <span>${esc(p.name)} <span class="star-badge">★${p.stars}</span></span>
+                      <select data-change="set-pitcher-role" data-player-id="${p.id}">
+                        <option value="SP" ${p.pitching.role === 'SP' ? 'selected' : ''}>先発 (SP)</option>
+                        <option value="RP" ${p.pitching.role === 'RP' ? 'selected' : ''}>中継ぎ (RP)</option>
+                        <option value="CL" ${p.pitching.role === 'CL' ? 'selected' : ''}>抑え・守護神 (CL)</option>
+                      </select>
+                    </div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
 
     return `
+      ${orderPanelHtml}
+      <div class="pawa-panel">
       <div class="pawa-panel">
         <h3 class="panel-title">
           <span>👥 12 球團選手名冊・守位三色分段銘牌</span>
