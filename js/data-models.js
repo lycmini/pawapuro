@@ -16,19 +16,19 @@
 
   const TEAMS_CONFIG = [
     // セ・リーグ (Central League)
-    { id: 'G',  name: '読売ジャイアンツ',       shortName: '巨人',   league: 'CL', color: '#f97709', subColor: '#1a1a1a', stadium: '東京ドーム',         capacity: 43500 },
-    { id: 'T',  name: '阪神タイガース',         shortName: '阪神',   league: 'CL', color: '#ffe201', subColor: '#111111', stadium: '阪神甲子園球場',     capacity: 43500 },
-    { id: 'DB', name: '横浜DeNAベイスターズ',   shortName: 'DeNA',   league: 'CL', color: '#0055a5', subColor: '#ffffff', stadium: '横浜スタジアム',     capacity: 34000 },
-    { id: 'C',  name: '広島東洋カープ',         shortName: '広島',   league: 'CL', color: '#ff2b06', subColor: '#ffffff', stadium: 'マツダスタジアム',   capacity: 33000 },
-    { id: 'S',  name: '東京ヤクルトスワローズ', shortName: 'ヤクルト', league: 'CL', color: '#96c800', subColor: '#002b5c', stadium: '明治神宮野球場',     capacity: 30900 },
-    { id: 'D',  name: '中日ドラゴンズ',         shortName: '中日',   league: 'CL', color: '#003595', subColor: '#ffffff', stadium: 'バンテリンドーム',   capacity: 36600 },
+    { id: 'G',  name: '読売ジャイアンツ',         shortName: '巨人',       league: 'CL', color: '#f97709', subColor: '#1a1a1a', stadium: '東京ドーム',         capacity: 43500 },
+    { id: 'T',  name: '阪神タイガース',           shortName: '阪神',       league: 'CL', color: '#ffe201', subColor: '#111111', stadium: '阪神甲子園球場',     capacity: 43500 },
+    { id: 'DB', name: '横浜DeNAベイスターズ',     shortName: 'DeNA',       league: 'CL', color: '#0055a5', subColor: '#ffffff', stadium: '横浜スタジアム',     capacity: 34000 },
+    { id: 'C',  name: '広島東洋カープ',           shortName: '広島',       league: 'CL', color: '#ff2b06', subColor: '#ffffff', stadium: 'マツダスタジアム',   capacity: 33000 },
+    { id: 'S',  name: '東京ヤクルトスワローズ',   shortName: 'ヤクルト',   league: 'CL', color: '#96c800', subColor: '#002b5c', stadium: '明治神宮野球場',     capacity: 30900 },
+    { id: 'D',  name: '中日ドラゴンズ',           shortName: '中日',       league: 'CL', color: '#003595', subColor: '#ffffff', stadium: 'バンテリンドーム',   capacity: 36600 },
     // パ・リーグ (Pacific League)
-    { id: 'H',  name: '福岡ソフトバンクホークス', shortName: 'ソフトB', league: 'PL', color: '#f5c700', subColor: '#111111', stadium: 'みずほPayPayドーム', capacity: 40000 },
+    { id: 'H',  name: '福岡ソフトバンクホークス', shortName: 'ソフトB',    league: 'PL', color: '#f5c700', subColor: '#111111', stadium: 'みずほPayPayドーム', capacity: 40000 },
     { id: 'F',  name: '北海道日本ハムファイターズ', shortName: '日本ハム', league: 'PL', color: '#006298', subColor: '#c8a45d', stadium: 'エスコンフィールド', capacity: 35000 },
-    { id: 'M',  name: '千葉ロッテマリーンズ',   shortName: 'ロッテ', league: 'PL', color: '#221815', subColor: '#e6002d', stadium: 'ZOZOマリン',         capacity: 30000 },
-    { id: 'E',  name: '東北楽天ゴールデンイーグルス', shortName: '楽天', league: 'PL', color: '#860010', subColor: '#d4af37', stadium: '楽天モバイルパーク', capacity: 31200 },
+    { id: 'M',  name: '千葉ロッテマリーンズ',     shortName: 'ロッテ',     league: 'PL', color: '#221815', subColor: '#e6002d', stadium: 'ZOZOマリン',         capacity: 30000 },
+    { id: 'E',  name: '東北楽天ゴールデンイーグルス', shortName: '楽天',   league: 'PL', color: '#860010', subColor: '#d4af37', stadium: '楽天モバイルパーク', capacity: 31200 },
     { id: 'B',  name: 'オリックス・バファローズ', shortName: 'オリックス', league: 'PL', color: '#00083b', subColor: '#b5985a', stadium: '京セラドーム大阪',   capacity: 36200 },
-    { id: 'L',  name: '埼玉西武ライオンズ',     shortName: '西武',   league: 'PL', color: '#102961', subColor: '#d70c18', stadium: 'ベルーナドーム',     capacity: 31500 }
+    { id: 'L',  name: '埼玉西武ライオンズ',       shortName: '西武',       league: 'PL', color: '#102961', subColor: '#d70c18', stadium: 'ベルーナドーム',     capacity: 31500 }
   ];
 
   // =========================================================
@@ -62,11 +62,6 @@
     return 1;
   }
 
-  /**
-   * 計算選手名字銘牌色塊（最多 3 色分段；同適性滿值時依實際守備局數排序）
-   * @param {Object} player
-   * @returns {Array<{pos:string, label:string, proficiency:number, tier:number, color:string, textColor:string, innings:number}>}
-   */
   function getNameplateSegments(player) {
     const profMap = player.posProficiency || {};
     const innMap = player.defensiveInnings || {};
@@ -90,10 +85,6 @@
         };
       });
 
-    // 排序規則：
-    // 1. 適性數值高者優先
-    // 2. 同適性（特別是同為滿值或同高階）依「實際守備局數」高者優先
-    // 3. 若局數仍相同，以主守備位置優先
     entries.sort((a, b) => {
       if (b.proficiency !== a.proficiency) return b.proficiency - a.proficiency;
       if (b.innings !== a.innings) return b.innings - a.innings;
@@ -101,7 +92,6 @@
       return POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos);
     });
 
-    // 最多 3 色分段（原版パワプロ風格）
     if (entries.length === 0) {
       const grp = getPositionGroup(player.mainPos || 'OF');
       return [{
@@ -131,7 +121,7 @@
     return 'G';
   }
 
-  const CATCHER_LEAD_LABELS = ['', 'G', 'F', 'E', 'D', 'C', 'B', 'A']; // 1..7
+  const CATCHER_LEAD_LABELS = ['', 'G', 'F', 'E', 'D', 'C', 'B', 'A'];
 
   const CPU_DIFFICULTIES = {
     weak:        { id: 'weak',        label: 'よわい (弱)',     simOffMod: 0.90, simPitMod: 0.90, bullpenIQ: 0.55, marketIQ: 0.60, evalBonus: -5 },
@@ -145,11 +135,11 @@
   // 4. 特殊能力、球種與練習／設施／贊助商定義
   // =========================================================
   const PITCH_TYPES = {
-    slider:   ['スライダー', 'カットボール', 'Hスライダー'],
-    curve:    ['カーブ', 'スラーブ', 'ドロップカーブ'],
-    fork:     ['フォーク', 'スプリット', 'チェンジアップ', 'SFF'],
-    sinker:   ['シンカー', 'サークルチェンジ', 'スクリュー'],
-    shoot:    ['シュート', 'ツーシーム', 'Hシュート']
+    slider: ['スライダー', 'カットボール', 'Hスライダー'],
+    curve:  ['カーブ', 'スラーブ', 'ドロップカーブ'],
+    fork:   ['フォーク', 'スプリット', 'チェンジアップ', 'SFF'],
+    sinker: ['シンカー', 'サークルチェンジ', 'スクリュー'],
+    shoot:  ['シュート', 'ツーシーム', 'Hシュート']
   };
 
   const SPECIAL_ABILITIES = {
@@ -195,21 +185,21 @@
   };
 
   const FACILITY_DEFS = [
-    { id: 'batting',  name: '打擊・投球練習機材', maxLv: 5, upgradeCost: [0, 8000, 16000, 28000, 45000], monthlyUpkeep: [150, 350, 700, 1200, 1900] },
-    { id: 'defense',  name: '守備・跑壘強化設備', maxLv: 5, upgradeCost: [0, 7000, 14000, 24000, 40000], monthlyUpkeep: [120, 300, 600, 1050, 1650] },
-    { id: 'farm',     name: '二軍育成中心',       maxLv: 5, upgradeCost: [0, 10000, 20000, 35000, 55000], monthlyUpkeep: [200, 450, 900, 1500, 2300] },
-    { id: 'medical',  name: '醫療復健室',         maxLv: 5, upgradeCost: [0, 9000, 18000, 32000, 50000], monthlyUpkeep: [180, 400, 800, 1400, 2100] }
+    { id: 'batting', name: '打擊・投球練習機材', maxLv: 5, upgradeCost: [0, 8000, 16000, 28000, 45000], monthlyUpkeep: [150, 350, 700, 1200, 1900] },
+    { id: 'defense', name: '守備・跑壘強化設備', maxLv: 5, upgradeCost: [0, 7000, 14000, 24000, 40000], monthlyUpkeep: [120, 300, 600, 1050, 1650] },
+    { id: 'farm',    name: '二軍育成中心',       maxLv: 5, upgradeCost: [0, 10000, 20000, 35000, 55000], monthlyUpkeep: [200, 450, 900, 1500, 2300] },
+    { id: 'medical', name: '醫療復健室',         maxLv: 5, upgradeCost: [0, 9000, 18000, 32000, 50000], monthlyUpkeep: [180, 400, 800, 1400, 2100] }
   ];
 
   const SPONSOR_PLANS = [
-    { id: 'stable',   name: '穩健保底企業群',   baseIncome: 24000, bonusCondition: '勝率 .450 以上', bonusAmount: 6000,  desc: '現金流最穩健，不易陷入周轉危機' },
-    { id: 'balanced', name: '成長夥伴聯盟',     baseIncome: 16000, bonusCondition: 'A 級別 (前3名)', bonusAmount: 18000, desc: '收支均衡，打進季後賽即享豐厚回報' },
+    { id: 'stable',     name: '穩健保底企業群', baseIncome: 24000, bonusCondition: '勝率 .450 以上', bonusAmount: 6000,  desc: '現金流最穩健，不易陷入周轉危機' },
+    { id: 'balanced',   name: '成長夥伴聯盟',   baseIncome: 16000, bonusCondition: 'A 級別 (前3名)', bonusAmount: 18000, desc: '收支均衡，打進季後賽即享豐厚回報' },
     { id: 'aggressive', name: '激勵豪賭贊助商', baseIncome: 8000,  bonusCondition: '聯盟優勝或日本一', bonusAmount: 38000, desc: '保底低但奪冠獎金極高，適合爭冠豪賭' }
   ];
 
   const OVERSEAS_STUDY_DESTINATIONS = [
-    { id: 'usa',   name: '北美冬季聯盟',   cost: 12000, focus: ['power', 'velocity'],   desc: '強化長打與球速，高機率觸發潛力突破' },
-    { id: 'latam', name: '中南米修業聯盟', cost: 10000, focus: ['speed', 'breaking'],   desc: '提升走力與變化球銳度，強化身體素質' },
+    { id: 'usa',   name: '北美冬季聯盟',   cost: 12000, focus: ['power', 'velocity'],            desc: '強化長打與球速，高機率觸發潛力突破' },
+    { id: 'latam', name: '中南米修業聯盟', cost: 10000, focus: ['speed', 'breaking'],            desc: '提升走力與變化球銳度，強化身體素質' },
     { id: 'asia',  name: '亞洲・歐洲聯盟', cost: 8000,  focus: ['contact', 'control', 'fielding'], desc: '細膩打擊、控球與守備基礎大幅精進' }
   ];
 
@@ -257,7 +247,7 @@
         maxOverAge: 3
       };
     }
-    return null; // mod === 1 為無大賽年度
+    return null;
   }
 
   // =========================================================
@@ -285,16 +275,13 @@
         b.fielding * 1.35 +
         b.catching * 1.05;
 
-      // 捕手引導能力（Catcher Lead）額外星星貢獻
       if (player.mainPos === 'C' || (player.posProficiency && player.posProficiency.C >= 50)) {
         base += (player.catcherLead - 4) * 26;
       }
-      // 多守位萬能加分
       const subCount = Object.values(player.posProficiency || {}).filter((v) => v >= 50).length;
       if (subCount > 1) base += (subCount - 1) * 14;
     }
 
-    // 特殊能力加減分
     let abilMod = 0;
     const pool = player.isPitcher ? SPECIAL_ABILITIES.pitcher : SPECIAL_ABILITIES.batter;
     abil.forEach((a) => {
@@ -360,10 +347,8 @@
 
   function createEmptySeasonStats() {
     return {
-      // 野手
       g: 0, pa: 0, ab: 0, h: 0, doubles: 0, triples: 0, hr: 0, rbi: 0, r: 0,
       bb: 0, so: 0, sb: 0, cs: 0, errors: 0,
-      // 投手
       pg: 0, gs: 0, w: 0, l: 0, sv: 0, hld: 0, ipOuts: 0,
       ha: 0, hra: 0, bba: 0, k: 0, er: 0, ra: 0
     };
@@ -373,7 +358,7 @@
     const isPitcher = opts.mainPos === 'P';
     const nationality = opts.nationality || 'JPN';
     const isForeign = nationality !== 'JPN';
-    const tier = opts.tier || 'regular'; // 'star' | 'regular' | 'bench' | 'prospect' | 'ikusei'
+    const tier = opts.tier || 'regular';
     const age = opts.age || (tier === 'prospect' || tier === 'ikusei' ? randInt(18, 22) : tier === 'star' ? randInt(24, 31) : randInt(23, 34));
     const proYears = opts.proYears !== undefined ? opts.proYears : Math.max(1, age - randInt(18, 22));
     const isIkusei = tier === 'ikusei';
@@ -436,7 +421,6 @@
           catching: randInt(38, 60)
         };
 
-    // 守備適性與實際守備局數
     const posProficiency = {};
     const defensiveInnings = {};
     posProficiency[opts.mainPos] = clamp(randInt(78, 100), 65, 100);
@@ -457,14 +441,12 @@
       const subCount = Math.random() < 0.65 ? (Math.random() < 0.35 ? 2 : 1) : 0;
       for (let i = 0; i < Math.min(subCount, candidates.length); i++) {
         const sp = candidates[i];
-        // 部分泛用型野手甚至會出現與主守位同滿適性，考驗「同滿依實際守備局數排序」
         const val = Math.random() < 0.15 ? posProficiency[opts.mainPos] : randInt(32, 78);
         posProficiency[sp] = val;
         defensiveInnings[sp] = randInt(10, 320);
       }
     }
 
-    // 特殊能力配置
     const abilities = [];
     const abPool = isPitcher ? SPECIAL_ABILITIES.pitcher : SPECIAL_ABILITIES.batter;
     if (tier === 'star' && Math.random() < 0.45) abilities.push(pick(abPool.gold));
@@ -475,7 +457,6 @@
     }
     if (Math.random() < 0.25) abilities.push(pick(abPool.red));
 
-    // 捕手引導能力（1=G ～ 7=A）
     const catcherLead =
       opts.mainPos === 'C'
         ? clamp(randInt(3, 5) + (tier === 'star' ? 2 : tier === 'regular' ? 1 : 0), 2, 7)
@@ -507,38 +488,32 @@
       catcherLead,
       abilities,
       stars: 0,
-      // 動態浮動潛力上限（可隨實戰、覺醒、海外留學、低潮動態浮動）
       potentialCeiling: 0,
       growthType,
-      // 體力、調子、傷勢與王牌低潮狀態
-      condition: randInt(-1, 1), // -2(絶不調) ~ +2(絶好調)
+      condition: randInt(-1, 1),
       fatigue: randInt(0, 15),
       injuryDays: 0,
       injuryName: '',
       slumpState: {
         active: false,
-        severity: 0,        // 0 ~ 1
+        severity: 0,
         daysLeft: 0,
         isAceSlump: false,
-        reboundBoost: 0     // 低潮結束後隔年反彈加成
+        reboundBoost: 0
       },
-      // 薪資、合約與チーム愛（忠誠度）
-      salary: 0, // 万円
+      salary: 0,
       contractYearsLeft: tier === 'star' && Math.random() < 0.3 ? randInt(2, 3) : 1,
       teamLove: isForeign ? randInt(48, 68) : randInt(58, 82),
-      ego: randInt(25, 90), // 自尊心：影響極端壓薪時主動自由契約的極低機率
+      ego: randInt(25, 90),
       faYearsAccum: Math.min(9, proYears),
       postingInterest: !isForeign && tier === 'star' && age >= 25 && age <= 30 && Math.random() < 0.35,
-      // 練習設定
       training: {
         menuId: isPitcher ? 'control' : 'contact',
         intensity: 'normal',
         subPosTarget: isPitcher ? null : '1B',
         progress: 0
       },
-      // 選秀至今成長表
       growthHistory: [],
-      // 成績與獎項
       seasonStats: createEmptySeasonStats(),
       careerStats: createEmptySeasonStats(),
       awards: []
@@ -546,14 +521,12 @@
 
     calculateStarRating(player);
 
-    // 依星數與成長型設定初始浮動潛力天花板
     const ceilingRoom =
       age <= 22 ? randInt(90, 260) :
       age <= 26 ? randInt(35, 130) :
       age <= 30 ? randInt(5, 55) : 0;
     player.potentialCeiling = clamp(player.stars + ceilingRoom, 120, 880);
 
-    // 薪資依星數與年資合理定價（維持 12 球團平衡起跑）
     if (isIkusei) {
       player.salary = randInt(280, 420);
     } else if (isForeign) {
@@ -563,7 +536,6 @@
       player.salary = Math.round(clamp(rawSal, 500, 32000) / 50) * 50;
     }
 
-    // 寫入選秀至今的成長歷程（至少包含入團與開季點）
     const entryStars = Math.max(60, player.stars - Math.min(180, proYears * randInt(8, 22)));
     player.growthHistory.push({
       year: draftYear,
@@ -595,7 +567,7 @@
       players.push(createPlayer(Object.assign({ teamId, mainPos, tier, startYear }, extra || {})));
     };
 
-    // 投手 16 人（先發 7、中繼 7、守護神 2，含主力/二軍/育成）
+    // 投手 16 人
     add('P', 'star',     { pitcherRole: 'SP' });
     add('P', 'star',     { pitcherRole: 'CL' });
     add('P', 'regular',  { pitcherRole: 'SP' });
@@ -610,7 +582,7 @@
     add('P', 'prospect', { pitcherRole: 'SP' });
     add('P', 'prospect', { pitcherRole: 'RP' });
     add('P', 'ikusei',   { pitcherRole: 'SP' });
-    // 外國人投手 1-2 名（其中日本ハム・楽天・ソフトB・西武固定配置台灣籍旅日好手）
+
     const tpeTeams = ['F', 'E', 'H', 'L'];
     if (tpeTeams.includes(teamId)) {
       add('P', 'regular', { pitcherRole: Math.random() < 0.5 ? 'SP' : 'RP', nationality: 'TPE' });
@@ -642,10 +614,9 @@
     add('LF', 'regular', { nationality: tpeTeams.includes(teamId) && Math.random() < 0.4 ? 'TPE' : pick(['USA', 'DOM', 'VEN']) });
     add('CF', 'bench');
     add('RF', 'bench');
-    add('OF' === 'LF' ? 'LF' : 'RF', 'prospect');
+    add('RF', 'prospect');
     add('CF', 'ikusei');
 
-    // 整理一軍登錄上限（29人先上1軍，其餘2軍/育成）
     let count1Gun = 0;
     players.forEach((p) => {
       if (p.rosterStatus === '1gun') {
@@ -668,19 +639,17 @@
       subColor: cfg.subColor,
       stadium: cfg.stadium,
       capacity: cfg.capacity,
-      // 12 球團平等初始財務與設施
       funds: INITIAL_FUNDS,
       startingFundsThisYear: INITIAL_FUNDS,
       sponsorPlanId: 'balanced',
-      budgetFrozen: false, // 連續赤字時老闆介入凍結 FA/洋將預算
+      budgetFrozen: false,
       deficitYears: 0,
-      fanPopularity: 55,   // 0..100，影響票房與上座率
-      reputation: 50,      // 0..100，球隊聲譽（影響選秀調查與交涉）
-      // 國內球探團隊 3 維度（加 reputation 共 4 維度）
+      fanPopularity: 55,
+      reputation: 50,
       scoutTeam: {
-        investigation: 50, // 調查力
-        analysis: 50,      // 分析力
-        network: 50        // 人脈
+        investigation: 50,
+        analysis: 50,
+        network: 50
       },
       facilities: {
         batting: 2,
@@ -689,13 +658,12 @@
         medical: 2
       },
       coaches: {
-        batting:  { name: `${pick(JP_SURNAMES)} 打撃コーチ`,  rank: 'B', skill: 65, teachAbility: '広角打法', salary: 3500 },
-        pitching: { name: `${pick(JP_SURNAMES)} 投手コーチ`,  rank: 'B', skill: 65, teachAbility: 'キレ○',   salary: 3500 },
-        defense:  { name: `${pick(JP_SURNAMES)} 守備コーチ`,  rank: 'C', skill: 55, teachAbility: '守備職人', salary: 2500 }
+        batting:  { name: `${pick(JP_SURNAMES)} 打撃コーチ`, rank: 'B', skill: 65, teachAbility: '広角打法', salary: 3500 },
+        pitching: { name: `${pick(JP_SURNAMES)} 投手コーチ`, rank: 'B', skill: 65, teachAbility: 'キレ○',   salary: 3500 },
+        defense:  { name: `${pick(JP_SURNAMES)} 守備コーチ`, rank: 'C', skill: 55, teachAbility: '守備職人', salary: 2500 }
       },
       ownerGoal: 'A 級別（聯盟前 3 名）',
       ownerGoalTargetRank: 3,
-      // 本季收支明細
       finances: {
         ticketIncome: 0,
         merchIncome: 0,
@@ -705,16 +673,13 @@
         upkeepExpense: 0,
         acquisitionExpense: 0
       },
-      // 本季戰績
       record: { w: 0, l: 0, d: 0, rs: 0, ra: 0, homeGames: 0, totalAttendance: 0, streak: 0 },
       lastYearRank: 4,
       lastYearWinPct: 0.500,
-      // 本季評分歷史
       managerEvaluations: [],
-      // 陣容與打順／輪值
       roster,
-      lineupIds: [],     // 9 人打順（自動初始化）
-      rotationIds: [],   // 6 人先發輪值
+      lineupIds: [],
+      rotationIds: [],
       rotationIndex: 0,
       overseasUsedThisYear: false,
       campUsedSpring: false,
@@ -735,7 +700,6 @@
     team.rotationIds = chosenRot.map((p) => p.id);
 
     const batters = active.filter((p) => !p.isPitcher).sort((a, b) => b.stars - a.stars);
-    // 盡量確保有 1 名捕手
     const catchers = batters.filter((p) => p.mainPos === 'C' || (p.posProficiency.C || 0) >= 60);
     const lineup = [];
     if (catchers.length > 0) lineup.push(catchers[0]);
@@ -743,7 +707,6 @@
       if (lineup.length >= 9) break;
       if (!lineup.includes(b)) lineup.push(b);
     }
-    // 依打擊特性略排打順（高走力放前、長打放 3-5 棒）
     lineup.sort((a, b) => (b.batting.power + b.batting.contact) - (a.batting.power + a.batting.contact));
     team.lineupIds = lineup.map((p) => p.id);
   }
@@ -764,15 +727,10 @@
     return formatDateISO(dt);
   }
 
-  /**
-   * 產生單季完整賽程（每隊 143 場：同聯盟 125 場 ＋ 交流戰 18 場）
-   * 並標記重要日程（開幕、交流戰、7/31 支配下截止、季賽結束）
-   */
   function generateSeasonSchedule(year) {
     const cl = TEAMS_CONFIG.filter((t) => t.league === 'CL').map((t) => t.id);
     const pl = TEAMS_CONFIG.filter((t) => t.league === 'PL').map((t) => t.id);
 
-    // 產生 6 隊標準循環對戰輪次（5 輪 × 3 場 = 15 場）
     function makeLeagueRounds(ids) {
       const rounds = [];
       const arr = ids.slice();
@@ -792,13 +750,11 @@
     const clRounds = makeLeagueRounds(cl);
     const plRounds = makeLeagueRounds(pl);
 
-    // 建立每日賽程表：Array<{ date, phase, games: [{home, away, isInterleague}] }>
     const schedule = [];
-    let cursor = `${year}-03-27`; // 3 月下旬開幕
+    let cursor = `${year}-03-27`;
 
     function pushSeries(pairs, numGames, phase, isInterleague, flipHome) {
       for (let g = 0; g < numGames; g++) {
-        // 避開週一（NPB 例行移動日）
         while (new Date(cursor + 'T00:00:00').getDay() === 1) {
           schedule.push({ date: cursor, phase, games: [], note: '移動日' });
           cursor = addDaysISO(cursor, 1);
@@ -815,7 +771,6 @@
       }
     }
 
-    // 上半季聯盟戰（各對戰 4 個 3 連戰 = 12 場 × 5 對手 = 60 場）
     for (let cycle = 0; cycle < 4; cycle++) {
       for (let r = 0; r < 5; r++) {
         const combined = clRounds[r].concat(plRounds[r]);
@@ -823,7 +778,6 @@
       }
     }
 
-    // 6 月交流戰（各隊對另一聯盟 6 隊各打 3 場 = 18 場）
     for (let shift = 0; shift < 6; shift++) {
       const pairs = [];
       for (let i = 0; i < 6; i++) {
@@ -832,7 +786,6 @@
       pushSeries(pairs, 3, 'interleague', true, shift % 2 === 1);
     }
 
-    // 下半季聯盟戰（再打 4 個 3 連戰 ＋ 1 個 1 場補賽 = 65 場，總計 60 + 18 + 65 = 143 場）
     for (let cycle = 0; cycle < 4; cycle++) {
       for (let r = 0; r < 5; r++) {
         const combined = clRounds[r].concat(plRounds[r]);
@@ -857,7 +810,6 @@
     const p1TeamId = opts.p1TeamId || 'H';
     let p2TeamId = mode === '2P' ? (opts.p2TeamId || 'F') : null;
 
-    // 2P 強制同聯盟不同球隊檢查
     if (mode === '2P') {
       const t1 = TEAMS_CONFIG.find((t) => t.id === p1TeamId);
       const t2 = TEAMS_CONFIG.find((t) => t.id === p2TeamId);
@@ -878,36 +830,26 @@
 
     return {
       version: '1.0.0',
-      mode, // '1P' | '2P'
+      mode,
       p1TeamId,
       p2TeamId,
-      activePerspective: '1P', // 單機切換或本機所屬視角
+      activePerspective: '1P',
       cpuDifficulty: opts.cpuDifficulty || 'normal',
       year: startYear,
-      currentDate: `${startYear}-02-01`, // 從春季キャンプ開始，銜接開季與完整年度行事曆
-      phase: 'spring_camp', // spring_camp | regular | postseason | draft | contract | posting | international | offseason
+      currentDate: `${startYear}-02-01`,
+      phase: 'spring_camp',
       scheduleIndex: 0,
       schedule,
       teams,
-      // 自由契約市場（季中解約 / 談判決裂主動離隊皆會進入此池）
       freeAgents: [],
-      // 2P 完全獨立不撞人的外國人探索池
-      foreignPools: {
-        p1: [],
-        p2: []
-      },
-      // 國內選秀名單池（每年春季刷新）
+      foreignPools: { p1: [], p2: [] },
       draftPool: [],
       draftState: null,
-      // 季後賽狀態（CS + 日本大賽）
       postseason: null,
-      // 國際賽狀態（WBC / 12強 / APBC）
       international: null,
-      // 待處理談薪／Posting／交易提案
       pendingContracts: {},
       pendingPostings: [],
       pendingTrades: [],
-      // 早送り自動煞車條件設定
       autoStop: {
         injury: true,
         awakening: true,
@@ -915,10 +857,9 @@
         p1VsP2: true,
         aceSlump: true
       },
-      // 紀錄室（歷代戰績、冠軍、歷代名單、獎項、通算、國際賽紀錄）
       recordsRoom: {
         yearlyChampions: [],
-        historicalRosters: {}, // { "2026_H": [ { name, mainPos, stars, statsSummary } ] }
+        historicalRosters: {},
         yearlyAwards: [],
         singleSeasonRecords: {
           avg: { val: 0, player: '-', teamId: '-', year: 0 },
@@ -933,16 +874,15 @@
         internationalHistory: [],
         retiredHallOfFame: []
       },
-      // 遊戲內事件日誌
       logs: [
         { date: `${startYear}-02-01`, type: 'system', text: `${startYear}年シーズン開幕準備！全12球団同額資金（18億円）でスタート。` }
       ]
     };
   }
 
-  // 匯出公開介面
   PawaSim.Data = {
     INITIAL_FUNDS,
+    SHIHAIKA_LIMIT,
     ROSTER_1GUN_LIMIT,
     TEAMS_CONFIG,
     POSITIONS,
