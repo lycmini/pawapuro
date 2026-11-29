@@ -3,36 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>パワフルペナント 2026 - セ・リーグ編</title>
+  <title>パワプロペナント 2026</title>
   <style>
     :root {
-      --bg: #0b1120; --panel: #162032; --border: #2c3e50;
+      --bg: #090e1a; --panel: #131c2e; --panel2: #1c2840; --border: #2c3e5a;
       --text: #f8fafc; --muted: #94a3b8; --accent: #2563eb;
-      --gold: #facc15; --red: #ef4444; --green: #22c55e; --orange: #f97316;
+      --gold: #facc15; --red: #ef4444; --green: #22c55e; --orange: #f97316; --cyan: #38bdf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px; max-width: 1280px; margin: 0 auto; }
-    h1, h2, h3 { margin-bottom: 10px; }
+    body { background: var(--bg); color: var(--text); padding: 12px; max-width: 1360px; margin: 0 auto; }
+    h1, h2, h3 { margin-bottom: 8px; }
     button {
-      background: var(--accent); color: white; border: none; padding: 8px 14px;
-      border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; transition: 0.15s;
+      background: var(--accent); color: #fff; border: none; padding: 7px 13px;
+      border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 12.5px; transition: 0.15s;
     }
     button:hover { filter: brightness(1.15); }
-    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
     button.sec { background: #334155; }
     button.warn { background: var(--orange); }
     button.danger { background: var(--red); }
     button.active { background: var(--gold); color: #000; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    .flex { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .between { justify-content: space-between; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 820px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    button.sm { padding: 3px 8px; font-size: 11.5px; }
+    select { background: #0f172a; color: #fff; border: 1px solid var(--border); padding: 5px 8px; border-radius: 5px; font-size: 12.5px; }
 
-    /* パワプロ風 ランクバッジ (G〜S) */
-    .rank { display: inline-block; width: 20px; text-align: center; font-weight: 900; border-radius: 3px; font-size: 12px; padding: 1px 0; margin-right: 2px; }
-    .r-S { background: #f43f5e; color: #fff; text-shadow: 0 0 4px #000; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .flex { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-cal-layout { display: grid; grid-template-columns: 1fr 330px; gap: 12px; align-items: start; }
+    @media (max-width: 980px) { .grid-cal-layout, .grid-2 { grid-template-columns: 1fr; } }
+
+    /* パワプロ・プロスピ風 ランク */
+    .rank { display: inline-block; width: 20px; text-align: center; font-weight: 900; border-radius: 3px; font-size: 11.5px; padding: 1px 0; margin-right: 2px; }
+    .r-S { background: #f43f5e; color: #fff; text-shadow: 0 0 3px #000; }
     .r-A { background: #ec4899; color: #fff; }
     .r-B { background: #ef4444; color: #fff; }
     .r-C { background: #f97316; color: #fff; }
@@ -40,142 +43,193 @@
     .r-E { background: #22c55e; color: #000; }
     .r-F { background: #3b82f6; color: #fff; }
     .r-G { background: #64748b; color: #fff; }
-    .traj { display: inline-block; font-weight: 900; color: var(--gold); font-size: 13px; }
+    .traj { font-weight: 900; color: var(--gold); }
 
-    /* 特殊能力タグ */
-    .ab-tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 3px; font-weight: bold; background: #1e40af; color: #dbeafe; border: 1px solid #60a5fa; margin: 1px; }
+    .ab-tag { display: inline-block; font-size: 10.5px; padding: 1px 5px; border-radius: 3px; font-weight: bold; background: #1e40af; color: #dbeafe; border: 1px solid #60a5fa; margin: 1px; }
     .ab-gold { background: linear-gradient(135deg, #854d0e, #ca8a04); color: #fef9c3; border-color: #fde047; }
     .ab-red { background: #7f1d1d; color: #fecaca; border-color: #f87171; }
-    .ab-flash { animation: pulse 0.5s infinite alternate; box-shadow: 0 0 10px #facc15; }
-    @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+    /* チームバッジ */
+    .t-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 900; font-size: 11.5px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8); min-width: 34px; text-align: center; }
+
+    /* 日程表カレンダー (パワプロ早送り画面風) */
+    .cal-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .cal-strip { grid-template-columns: 1fr; } }
+    .cal-day { background: #0e1726; border: 2px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .cal-day.today { border-color: var(--gold); box-shadow: 0 0 12px rgba(250, 204, 21, 0.25); }
+    .cal-day-head { background: #1e293b; padding: 6px 10px; font-weight: bold; font-size: 13.5px; text-align: center; border-bottom: 1px solid var(--border); }
+    .cal-day.today .cal-day-head { background: #b45309; color: #fff; }
+    .cal-games { padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .cal-offday { padding: 48px 10px; text-align: center; font-size: 24px; font-weight: 900; color: var(--cyan); letter-spacing: 4px; background: linear-gradient(180deg, #0f2942, #0e1726); }
+    .g-card { background: #162238; border: 1px solid #2b3f60; border-radius: 6px; padding: 5px 6px; text-align: center; font-size: 11.5px; }
+    .g-card.my-game { border-color: var(--gold); background: #262519; }
+    .g-score { font-size: 14px; font-weight: 900; margin-top: 3px; color: var(--gold); }
+    .g-venue { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* 右サイドバー順位表 */
+    .mini-standings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .st-box { background: #0d1524; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .st-title { text-align: center; font-weight: 900; font-size: 12.5px; padding: 4px; border-radius: 4px; margin-bottom: 6px; }
+    .st-c { background: #15803d; }
+    .st-p { background: #0369a1; }
+    .st-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px; border-bottom: 1px solid #1e293b; font-size: 12px; }
+    .st-row.me { background: rgba(250, 204, 21, 0.16); border-radius: 4px; }
 
     /* テーブル */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; white-space: nowrap; }
-    th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+    th, td { padding: 6px 7px; border-bottom: 1px solid var(--border); text-align: right; }
     th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
     th { background: #0f172a; color: var(--muted); cursor: pointer; user-select: none; }
     th:hover { color: #fff; }
-    tr:hover { background: rgba(255,255,255,0.04); }
+    tr:hover { background: rgba(255,255,255,0.035); }
 
-    /* 野球盤ダイヤモンド */
-    .diamond { position: relative; width: 110px; height: 110px; margin: 10px auto; transform: rotate(45deg); border: 2px solid #475569; background: #14532d; }
-    .base { position: absolute; width: 22px; height: 22px; background: #334155; border: 2px solid #94a3b8; }
-    .base.on { background: var(--gold); border-color: #fff; box-shadow: 0 0 10px var(--gold); }
-    .b2 { top: -11px; left: -11px; }
-    .b1 { top: -11px; right: -11px; }
-    .b3 { bottom: -11px; left: -11px; }
-    .home { bottom: -11px; right: -11px; background: #fff; }
+    /* スタミナバー */
+    .stam-wrap { width: 76px; height: 9px; background: #1e293b; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 4px; }
+    .stam-fill { height: 100%; transition: 0.2s; }
 
-    /* テキスト速報ログ */
-    .log-box { height: 270px; overflow-y: auto; background: #070b14; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; line-height: 1.65; }
-    .log-hr { color: #facc15; font-weight: bold; }
-    .log-hit { color: #4ade80; }
-    .log-out { color: #94a3b8; }
-    .log-err { color: #f87171; }
-    .log-inn { color: #38bdf8; font-weight: bold; border-top: 1px dashed #334155; margin-top: 6px; padding-top: 4px; }
+    /* 球団ニュースログ */
+    .news-box { max-height: 120px; overflow-y: auto; background: #0a101d; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; line-height: 1.55; }
+    .news-up { color: #4ade80; }
+    .news-down { color: #f87171; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
 
   <!-- 球団選択画面 -->
-  <div id="setup-screen" class="card" style="max-width: 860px; margin: 30px auto;">
-    <div style="text-align: center; margin-bottom: 20px;">
-      <h1>⚾ パワフルペナント 2026（セ・リーグ）</h1>
-      <p style="color: var(--muted);">指揮を執る球団を選択してください（全6球団・45試合制）</p>
+  <div id="setup-screen" class="card" style="max-width: 980px; margin: 20px auto;">
+    <div style="text-align: center; margin-bottom: 16px;">
+      <h1>⚾ パワプロペナント 2026（NPB 12球団・143試合）</h1>
+      <p style="color: var(--muted); font-size: 13px;">逐球シミュレーション・プロスピ式独立球種・厳格疲労度・随時成長衰退 搭載</p>
     </div>
-    <div id="team-select-list" class="grid-2"></div>
+    <div class="grid-2">
+      <div>
+        <h3 style="color: #4ade80; border-bottom: 2px solid #15803d; padding-bottom: 4px;">セ・リーグ</h3>
+        <div id="setup-central" style="display: grid; gap: 8px;"></div>
+      </div>
+      <div>
+        <h3 style="color: #38bdf8; border-bottom: 2px solid #0369a1; padding-bottom: 4px;">パ・リーグ</h3>
+        <div id="setup-pacific" style="display: grid; gap: 8px;"></div>
+      </div>
+    </div>
   </div>
 
   <!-- メイン画面 -->
   <div id="main-screen" class="hidden">
     <!-- ヘッダー -->
     <div class="card flex between">
-      <div>
-        <strong id="header-team-name" style="font-size: 18px; color: var(--gold);"></strong>
-        <span id="header-date" style="margin-left: 14px; color: var(--muted); font-size: 13px;"></span>
+      <div class="flex">
+        <strong id="hdr-team" style="font-size: 17px; color: var(--gold);"></strong>
+        <span id="hdr-date" style="font-size: 13px; color: var(--cyan); font-weight: bold;"></span>
+        <span id="hdr-money" style="font-size: 13px; background: #1e293b; padding: 3px 9px; border-radius: 5px; border: 1px solid #475569;"></span>
       </div>
       <div class="flex">
-        <button id="nav-office" class="active" onclick="switchTab('office')">🏠 監督室 / 日程</button>
+        <button id="nav-calendar" class="active" onclick="switchTab('calendar')">📅 日程表 (早送り)</button>
         <button id="nav-records" class="sec" onclick="switchTab('records')">📊 記録室 (詳細・指標)</button>
-        <button id="nav-roster" class="sec" onclick="switchTab('roster')">📋 一軍・二軍登録</button>
-        <button class="danger" onclick="resetGame()" style="font-size: 12px; padding: 6px 10px;">タイトルへ</button>
+        <button id="nav-roster" class="sec" onclick="switchTab('roster')">📋 選手能力・球種・疲労</button>
+        <button class="danger sm" onclick="resetGame()">タイトルへ</button>
       </div>
     </div>
 
-    <!-- タブ1: 監督室 -->
-    <div id="tab-office">
-      <div class="grid-2">
-        <div class="card">
-          <h3>📅 次の試合</h3>
-          <div id="next-match-info" style="margin: 18px 0; font-size: 16px;"></div>
+    <!-- タブ1: 日程表 (早送り画面) -->
+    <div id="tab-calendar">
+      <div class="card" style="padding: 10px 14px;">
+        <div class="flex between">
           <div class="flex">
-            <button id="btn-play-fast" onclick="openMatchView(false)">⏩ 試合開始 (早送り)</button>
-            <button id="btn-play-skip" class="warn" onclick="openMatchView(true)">⏭️ 試合スキップ (結果のみ)</button>
-            <button id="btn-skip-week" class="sec" onclick="skipMultipleGames(5)">⏩⏩ 5試合スキップ</button>
+            <button id="btn-enter-skip" style="background: #16a34a;" onclick="openPreGameSkip()">⚾ 本日の試合へ（スキップ）</button>
+            <span style="color: var(--border);">|</span>
+            <button id="btn-ff-1" onclick="startFastForward(1)">⏩ 1日</button>
+            <button id="btn-ff-7" onclick="startFastForward(7)">⏩ 7日早送り</button>
+            <button id="btn-ff-30" onclick="startFastForward(30)">⏩ 30日早送り</button>
+            <button id="btn-ff-all" class="warn" onclick="startFastForward(999)">⏩ シーズン終了まで早送り</button>
+            <button id="btn-ff-stop" class="danger hidden" onclick="stopFastForward()">✖ 早送り中止</button>
+          </div>
+          <div id="ff-status" style="font-size: 12.5px; color: var(--gold); font-weight: bold;"></div>
+        </div>
+      </div>
+
+      <div class="grid-cal-layout">
+        <div>
+          <!-- 3日分の日程カレンダー -->
+          <div id="cal-strip" class="cal-strip"></div>
+
+          <!-- 球団ニュース（成長・衰退・資金ログ） -->
+          <div class="card" style="padding: 10px 12px;">
+            <div style="font-size: 12px; color: var(--muted); margin-bottom: 5px;">📰 ペナント速報・随時成長／衰退ログ</div>
+            <div id="news-log" class="news-box">シーズン開幕！ペナントレースが始まります。</div>
           </div>
         </div>
-        <div class="card">
-          <h3>🏆 セ・リーグ 順位表</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>順位</th><th>球団</th><th>試合</th><th>勝</th><th>敗</th><th>分</th><th>勝率</th><th>ゲーム差</th></tr>
-              </thead>
-              <tbody id="standings-body"></tbody>
-            </table>
+
+        <!-- 右側：セ・パ順位表 -->
+        <div class="card" style="padding: 10px;">
+          <div class="mini-standings">
+            <div class="st-box">
+              <div class="st-title st-c">セ・リーグ</div>
+              <div id="st-central"></div>
+            </div>
+            <div class="st-box">
+              <div class="st-title st-p">パ・リーグ</div>
+              <div id="st-pacific"></div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- タブ2: 試合画面 (早送り / スキップ) -->
-    <div id="tab-match" class="hidden">
-      <div class="card">
+    <!-- タブ2: スキップ試合前画面 & 詳細Box Score -->
+    <div id="tab-skip" class="hidden">
+      <!-- 試合前オーダー調整 -->
+      <div id="skip-pregame" class="card">
         <div class="flex between" style="margin-bottom: 12px;">
-          <h3 id="match-title">試合進行中</h3>
-          <div class="flex">
-            <button id="btn-speed-1" onclick="setSimSpeed(550)">▶️ 1倍速</button>
-            <button id="btn-speed-5" class="active" onclick="setSimSpeed(110)">⏩ 5倍速</button>
-            <button class="warn" onclick="finishMatchInstant()">⏭️ スキップして終了</button>
-            <button id="btn-back-office" class="sec hidden" onclick="exitMatchView()">監督室へ戻る</button>
+          <div>
+            <h2 id="skip-match-title"></h2>
+            <div id="skip-match-sub" style="font-size: 12.5px; color: var(--muted);"></div>
           </div>
-        </div>
-
-        <!-- スコアボード -->
-        <div class="table-wrap" style="margin-bottom: 14px;">
-          <table>
-            <thead>
-              <tr><th>チーム</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>計</th><th>安</th><th>失</th></tr>
-            </thead>
-            <tbody id="scoreboard-body"></tbody>
-          </table>
+          <div class="flex">
+            <button class="sec" onclick="switchTab('calendar')">日程表へ戻る</button>
+            <button style="background: #16a34a; font-size: 14px; padding: 9px 20px;" onclick="executeSkipMatch()">⚾ 試合開始（スキップ）</button>
+          </div>
         </div>
 
         <div class="grid-2">
-          <!-- 左側：カウント・塁状況・対戦カード -->
-          <div style="background: #0f172a; padding: 14px; border-radius: 8px; border: 1px solid var(--border);">
-            <div class="flex between">
-              <div>
-                <div id="inning-display" style="font-size: 20px; font-weight: bold; color: var(--gold);">1回表</div>
-                <div id="outs-display" style="font-size: 16px; color: var(--red); margin-top: 4px;">○○○ 0アウト</div>
-              </div>
-              <div class="diamond">
-                <div id="base-2" class="base b2"></div>
-                <div id="base-1" class="base b1"></div>
-                <div id="base-3" class="base b3"></div>
-                <div class="base home"></div>
-              </div>
-            </div>
-            <hr style="border-color: var(--border); margin: 12px 0;" />
-            <div id="matchup-box"></div>
-          </div>
-
-          <!-- 右側：テキスト速報 -->
           <div>
-            <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px;">📢 試合速報ログ</div>
-            <div id="play-log" class="log-box"></div>
+            <h3>🏏 スタメン・打順調整（1〜9番）</h3>
+            <div id="skip-lineup-editor" class="table-wrap"></div>
+          </div>
+          <div>
+            <h3>🔥 投手陣・先発起用（疲労度確認）</h3>
+            <p style="font-size: 11.5px; color: var(--muted); margin-bottom: 8px;">※スタミナ未回復でも先発可能ですが、球速・球威・制球が大きく低下します。</p>
+            <div style="margin-bottom: 10px;">
+              <label style="font-size: 12.5px; font-weight: bold;">本日の先発投手：</label>
+              <select id="skip-sp-select" onchange="renderSkipPitcherWarning()"></select>
+              <div id="skip-sp-warn" style="font-size: 12px; margin-top: 6px;"></div>
+            </div>
+            <div id="skip-pitcher-list" class="table-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 試合後 Box Score -->
+      <div id="skip-boxscore" class="card hidden">
+        <div class="flex between" style="margin-bottom: 12px;">
+          <h2 id="box-title" style="color: var(--gold);"></h2>
+          <button onclick="switchTab('calendar')">日程表へ戻る ➔</button>
+        </div>
+        <div id="box-linescore" class="table-wrap" style="margin-bottom: 12px;"></div>
+        <div id="box-summary" style="font-size: 12.5px; background: #0f172a; padding: 10px; border-radius: 6px; margin-bottom: 14px; line-height: 1.6;"></div>
+        <div class="grid-2">
+          <div>
+            <h3 id="box-away-bat-title"></h3>
+            <div id="box-away-bat" class="table-wrap" style="margin-bottom: 12px;"></div>
+            <h3 id="box-away-pit-title"></h3>
+            <div id="box-away-pit" class="table-wrap"></div>
+          </div>
+          <div>
+            <h3 id="box-home-bat-title"></h3>
+            <div id="box-home-bat" class="table-wrap" style="margin-bottom: 12px;"></div>
+            <h3 id="box-home-pit-title"></h3>
+            <div id="box-home-pit" class="table-wrap"></div>
           </div>
         </div>
       </div>
@@ -184,39 +238,58 @@
     <!-- タブ3: 記録室 -->
     <div id="tab-records" class="hidden">
       <div class="card">
-        <div class="flex between" style="margin-bottom: 12px;">
+        <div class="flex between" style="margin-bottom: 10px;">
           <div class="flex">
-            <button id="rec-type-bat" class="active" onclick="setRecordView('bat', null)">⚾ 打撃成績</button>
-            <button id="rec-type-pit" class="sec" onclick="setRecordView('pit', null)">🔥 投手成績</button>
+            <button id="rec-bat" class="active" onclick="setRec('bat', null)">⚾ 打撃成績</button>
+            <button id="rec-pit" class="sec" onclick="setRec('pit', null)">🔥 投手成績</button>
             <span style="color: var(--border);">|</span>
-            <button id="rec-mode-basic" class="active" onclick="setRecordView(null, 'basic')">詳細成績</button>
-            <button id="rec-mode-adv" class="sec" onclick="setRecordView(null, 'adv')">セイバーメトリクス (指標)</button>
+            <button id="rec-basic" class="active" onclick="setRec(null, 'basic')">詳細成績</button>
+            <button id="rec-adv" class="sec" onclick="setRec(null, 'adv')">セイバーメトリクス</button>
+            <span style="color: var(--border);">|</span>
+            <select id="rec-filter" onchange="renderRecords()">
+              <option value="ALL">両リーグ全体</option>
+              <option value="C">セ・リーグ</option>
+              <option value="P">パ・リーグ</option>
+              <option value="MINE">自球団のみ</option>
+            </select>
           </div>
-          <div style="font-size: 12px; color: var(--muted);">💡 項目名をクリックで並び替え</div>
+          <span style="font-size: 11.5px; color: var(--muted);">💡 項目名クリックでソート（規定到達優先切替は項目クリック）</span>
         </div>
         <div class="table-wrap">
           <table>
-            <thead id="records-head"></thead>
-            <tbody id="records-body"></tbody>
+            <thead id="rec-head"></thead>
+            <tbody id="rec-body"></tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <!-- タブ4: 一軍・二軍登録 & 能力一覧 -->
+    <!-- タブ4: 選手能力・球種・疲労 -->
     <div id="tab-roster" class="hidden">
       <div class="card">
-        <h3>📋 選手能力一覧（ボタンクリックで一軍・二軍入替）</h3>
+        <div class="flex between" style="margin-bottom: 12px;">
+          <div class="flex">
+            <h3 style="margin:0;">📋 球団別 選手能力・プロスピ式球種・現在スタミナ</h3>
+            <select id="roster-team-sel" onchange="renderRoster()"></select>
+          </div>
+          <span style="font-size: 11.5px; color: var(--muted);">球種表記：球種名(変化量 / 球威 / 制球 / 投球%)</span>
+        </div>
+        <h4 style="color: var(--gold); margin: 8px 0 4px;">野手陣</h4>
+        <div class="table-wrap" style="margin-bottom: 14px;">
+          <table>
+            <thead>
+              <tr><th>守備</th><th>選手名</th><th>年齢</th><th>弾道</th><th>ミート</th><th>パワー</th><th>走力</th><th>肩力</th><th>守備力</th><th>捕球</th><th>選球眼</th><th>特殊能力</th></tr>
+            </thead>
+            <tbody id="roster-bat-body"></tbody>
+          </table>
+        </div>
+        <h4 style="color: var(--cyan); margin: 8px 0 4px;">投手陣（プロスピ式 独立球種査定）</h4>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>登録</th><th>守備</th><th>選手名</th>
-                <th>弾道</th><th>ミート</th><th>パワー</th><th>走力</th><th>肩力</th><th>守備力</th><th>捕球</th>
-                <th>球速 / コントロール / スタミナ / 変化球</th><th>特殊能力</th>
-              </tr>
+              <tr><th>役割</th><th>選手名</th><th>年齢</th><th>最速</th><th>制球</th><th>現在スタミナ</th><th>プロスピ式 球種構成</th><th>特殊能力</th></tr>
             </thead>
-            <tbody id="roster-body"></tbody>
+            <tbody id="roster-pit-body"></tbody>
           </table>
         </div>
       </div>
@@ -224,956 +297,1326 @@
   </div>
 
 <script>
-// ==========================================
-// 1. ランク・能力表示ヘルパー
-// ==========================================
-function getRankHTML(val) {
-  let r = 'G';
-  if (val >= 90) r = 'S';
-  else if (val >= 80) r = 'A';
-  else if (val >= 70) r = 'B';
-  else if (val >= 60) r = 'C';
-  else if (val >= 50) r = 'D';
-  else if (val >= 40) r = 'E';
-  else if (val >= 25) r = 'F';
-  return `<span class="rank r-${r}">${r}</span>${val}`;
+// ============================================================
+// 1. 表示ヘルパー・特殊能力辞書
+// ============================================================
+function rLetter(v) {
+  if (v >= 90) return 'S'; if (v >= 80) return 'A'; if (v >= 70) return 'B';
+  if (v >= 60) return 'C'; if (v >= 50) return 'D'; if (v >= 40) return 'E';
+  if (v >= 25) return 'F'; return 'G';
+}
+function rHTML(v) { const r = rLetter(v); return `<span class="rank r-${r}">${r}</span>${Math.round(v)}`; }
+function rShort(v) { const r = rLetter(v); return `<span class="rank r-${r}" style="width:16px;font-size:10px;">${r}</span>`; }
+function trajHTML(t) { return `<span class="traj">${['','→','↗','↑','⇈'][t]||'↗'}${t}</span>`; }
+function fmtP(p) { return `${p.toLocaleString()} P (${(p / 10000).toFixed(2)}億円)`; }
+function stamBar(cur, max) {
+  const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
+  const col = pct >= 85 ? '#22c55e' : pct >= 55 ? '#eab308' : '#ef4444';
+  return `<span class="stam-wrap"><span class="stam-fill" style="width:${pct}%;background:${col};"></span></span>${Math.round(cur)}/${Math.round(max)}`;
 }
 
-function getTrajHTML(t) {
-  const arrows = ['', '→', '↗', '↑', '⇈'];
-  return `<span class="traj">${arrows[t] || '↗'}${t}</span>`;
-}
-
-// ==========================================
-// 2. 特殊能力辞書 & セ・リーグ6球団データ
-// ==========================================
-const ABILITY_DICT = {
-  'CHANCE_A':     { name: 'チャンスA', type: 'blue' },
-  'CHANCE_B':     { name: 'チャンスB', type: 'blue' },
-  'CHANCE_F':     { name: 'チャンスF', type: 'red' },
-  'POWER_HITTER': { name: 'パワーヒッター', type: 'blue' },
-  'ARCHIST':      { name: 'アーチスト', type: 'gold' },
-  'AVE_HITTER':   { name: 'アベレージヒッター', type: 'blue' },
-  'HIT_MAKER':    { name: '安打製造機', type: 'gold' },
-  'INTIMIDATOR':  { name: '威圧感', type: 'gold' },
-  'CLUTCH_HIT':   { name: '広角打法', type: 'blue' },
-  'PULL_HIT':     { name: 'プルヒッター', type: 'blue' },
-  'STEAL_A':      { name: '盗塁A', type: 'blue' },
-  'DOCTOR_K':     { name: '奪三振', type: 'blue' },
-  'PINCH_A':      { name: '対ピンチA', type: 'blue' },
-  'PINCH_B':      { name: '対ピンチB', type: 'blue' },
-  'NOBI_A':       { name: 'ノビA', type: 'blue' },
-  'HEAVY_BALL':   { name: '重い球', type: 'blue' },
-  'IRON_ARM':     { name: '鉄腕', type: 'gold' }
+const AB = {
+  ARCH: ['アーチスト','gold'], POWH: ['パワーヒッター','blue'], AVEH: ['アベレージヒッター','blue'],
+  HITM: ['安打製造機','gold'], CH_A: ['チャンスA','blue'], CH_B: ['チャンスB','blue'],
+  EYE:  ['選球眼','blue'], INTM: ['威圧感','gold'], WIDE: ['広角打法','blue'],
+  PULL: ['プルヒッター','blue'], STL: ['盗塁A','blue'], SO_R: ['三振','red'],
+  DORK: ['ドクターK','gold'], K_UP: ['奪三振','blue'], PIN_A: ['対ピンチA','blue'],
+  NOBI: ['ノビA','blue'], HVY: ['重い球','blue'], IRON: ['鉄腕','gold'],
+  CTRL: ['精密機械','gold'], SLOW: ['緩急○','blue']
 };
-
-// 選手生成関数 (野手: 弾道,ミート,パワー,走力,肩力,守備,捕球 / 投手: 球速,コン,スタ,変化球配列)
-function makeBatter(id, name, pos, traj, con, pow, spd, arm, fld, cat, abs = [], squad = 1) {
-  return {
-    id, name, pos, isPitcher: false, squad,
-    traj, con, pow, spd, arm, fld, cat,
-    vel: 0, ctrl: 0, stam: 0, curStam: 0, pitches: [],
-    abs,
-    stats: initStats()
-  };
+function abHTML(list) {
+  if (!list || !list.length) return '-';
+  return list.map(k => AB[k] ? `<span class="ab-tag ab-${AB[k][1]}">${AB[k][0]}</span>` : '').join('');
 }
 
-function makePitcher(id, name, role, vel, ctrl, stam, pitches, fld, cat, abs = [], squad = 1) {
+// ============================================================
+// 2. 2026年度 NPB 12球団 選手データベース (baseballdata.jp / npbbasement基準)
+// ============================================================
+function mkStats() {
   return {
-    id, name, pos: '投', role, isPitcher: true, squad,
-    traj: 1, con: 25, pow: 25, spd: 50, arm: 75, fld, cat,
-    vel, ctrl, stam, curStam: stam, pitches,
-    abs,
-    stats: initStats()
+    g:0, pa:0, ab:0, h:0, b2:0, b3:0, hr:0, rbi:0, r:0, so:0, bb:0, hbp:0, sf:0, gdp:0, e:0,
+    pg:0, gs:0, w:0, l:0, sv:0, hld:0, outs:0, pitches:0, ph:0, phr:0, pso:0, pbb:0, phbp:0, pr:0, per:0
   };
 }
-
-function initStats() {
-  return {
-    g: 0, pa: 0, ab: 0, h: 0, b2: 0, b3: 0, hr: 0, rbi: 0, r: 0,
-    so: 0, bb: 0, hbp: 0, sh: 0, sf: 0, gdp: 0, sb: 0, cs: 0, e: 0,
-    pg: 0, gs: 0, w: 0, l: 0, sv: 0, hld: 0, outs: 0,
-    ph: 0, phr: 0, pso: 0, pbb: 0, phbp: 0, pr: 0, per: 0
-  };
+// 野手: 名前, 守備, 年齢, 弾道, ミ, パ, 走, 肩, 守, 捕, 選球眼, 特能[]
+function B(name, pos, age, traj, con, pow, spd, arm, fld, cat, disc, abs=[]) {
+  return { id: Math.random().toString(36).slice(2,9), name, pos, age, isPitcher:false,
+    traj, con, pow, spd, arm, fld, cat, disc, abs, stats: mkStats() };
+}
+// 投手: 名前, 役割(SP/RP/CP), 年齢, 最速, 制球, スタミナ, 球種[[名,変化量,球威,制球,割合]], 守, 捕, 特能[]
+function P(name, role, age, vel, ctrl, stam, pitches, fld, cat, abs=[]) {
+  return { id: Math.random().toString(36).slice(2,9), name, pos:'投', role, age, isPitcher:true,
+    vel, ctrl, stam, curStam: stam, fld, cat,
+    traj:1, con:20, pow:22, spd:48, arm:75, disc:25,
+    pitches: pitches.map(x => ({ name:x[0], lv:x[1], pow:x[2], ctrl:x[3], use:x[4] })),
+    abs, stats: mkStats() };
 }
 
-function buildCentralLeague() {
+function build12Teams() {
   return [
-    {
-      id: 'TIGERS', name: '阪神タイガース', color: '#facc15', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('t1', '近本 光司', '中', 2, 84, 62, 92, 74, 86, 82, ['AVE_HITTER', 'STEAL_A']),
-        makeBatter('t2', '中野 拓夢', '二', 2, 76, 52, 86, 72, 84, 80, ['STEAL_A']),
-        makeBatter('t3', '森下 翔太', '右', 3, 78, 84, 72, 82, 74, 70, ['CHANCE_A', 'PULL_HIT']),
-        makeBatter('t4', '佐藤 輝明', '三', 4, 74, 93, 75, 80, 68, 62, ['ARCHIST', 'CHANCE_A']),
-        makeBatter('t5', '大山 悠輔', '一', 3, 76, 82, 62, 74, 78, 82, ['CHANCE_A', 'CLUTCH_HIT']),
-        makeBatter('t6', '前川 右京', '左', 3, 75, 74, 64, 68, 64, 65, ['CHANCE_B']),
-        makeBatter('t7', '木浪 聖也', '遊', 2, 68, 56, 68, 76, 76, 74, ['CHANCE_A']),
-        makeBatter('t8', '坂本 誠志郎', '捕', 2, 62, 54, 52, 82, 85, 86, []),
-        makePitcher('tp1', '才木 浩人', 'SP', 157, 82, 88, ['フォーク 6', 'スライダー 4'], 68, 66, ['DOCTOR_K', 'PINCH_A', 'NOBI_A']),
-        makePitcher('tp2', '高橋 遙人', 'SP', 153, 85, 80, ['スライダー 6', 'ツーシーム 3'], 70, 70, ['DOCTOR_K', 'NOBI_A']),
-        makePitcher('tp3', '村上 頌樹', 'SP', 151, 90, 86, ['フォーク 5', 'カットボール 4'], 74, 74, ['PINCH_B']),
-        makePitcher('tp4', '桐敷 拓馬', 'RP', 152, 82, 62, ['スライダー 5', 'フォーク 4'], 66, 65, ['PINCH_A']),
-        makePitcher('tp5', '岩崎 優', 'CP', 149, 86, 56, ['スライダー 5', 'チェンジアップ 4'], 68, 68, ['PINCH_A', 'NOBI_A']),
-        makeBatter('t_b2', '井上 広大', '外', 3, 64, 78, 66, 75, 62, 58, [], 2)
-      ]
-    },
-    {
-      id: 'GIANTS', name: '読売ジャイアンツ', color: '#f97316', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('g1', '丸 佳浩', '左', 3, 78, 72, 66, 72, 74, 78, ['AVE_HITTER']),
-        makeBatter('g2', '吉川 尚輝', '二', 2, 80, 62, 86, 78, 90, 86, ['CHANCE_B']),
-        makeBatter('g3', 'ヘルナンデス', '中', 3, 82, 80, 74, 80, 78, 74, ['CLUTCH_HIT']),
-        makeBatter('g4', '岡本 和真', '一', 4, 82, 92, 56, 76, 80, 82, ['ARCHIST', 'INTIMIDATOR', 'CHANCE_A']),
-        makeBatter('g5', '坂本 勇人', '三', 3, 74, 74, 60, 78, 80, 80, ['CHANCE_B']),
-        makeBatter('g6', '浅野 翔吾', '右', 3, 70, 78, 78, 82, 72, 68, ['PULL_HIT']),
-        makeBatter('g7', '門脇 誠', '遊', 2, 68, 54, 84, 86, 88, 84, []),
-        makeBatter('g8', '岸田 行倫', '捕', 2, 68, 62, 58, 82, 80, 80, []),
-        makePitcher('gp1', '戸郷 翔征', 'SP', 155, 82, 92, ['フォーク 6', 'スライダー 4'], 72, 70, ['DOCTOR_K', 'IRON_ARM']),
-        makePitcher('gp2', '菅野 智之', 'SP', 152, 92, 86, ['スライダー 6', 'フォーク 4', 'カーブ 3'], 78, 78, ['PINCH_A']),
-        makePitcher('gp3', '山崎 伊織', 'SP', 153, 84, 84, ['フォーク 5', 'シュート 4'], 75, 74, ['PINCH_B']),
-        makePitcher('gp4', 'バルドナード', 'RP', 158, 76, 60, ['スライダー 5', 'ツーシーム 3'], 62, 60, ['HEAVY_BALL']),
-        makePitcher('gp5', '大勢', 'CP', 160, 80, 56, ['フォーク 6', 'スライダー 4'], 66, 64, ['DOCTOR_K', 'NOBI_A']),
-        makeBatter('g_b2', '秋広 優人', '一', 3, 70, 76, 58, 74, 65, 66, [], 2)
-      ]
-    },
-    {
-      id: 'BAYSTARS', name: '横浜DeNAベイスターズ', color: '#3b82f6', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('b1', '梶原 昂希', '中', 2, 78, 68, 88, 78, 76, 72, ['STEAL_A']),
-        makeBatter('b2', '牧 秀悟', '二', 3, 84, 86, 64, 76, 76, 78, ['CHANCE_A', 'CLUTCH_HIT']),
-        makeBatter('b3', '佐野 恵太', '左', 3, 80, 74, 54, 64, 62, 68, ['AVE_HITTER']),
-        makeBatter('b4', 'オースティン', '一', 4, 86, 92, 62, 78, 70, 72, ['ARCHIST', 'INTIMIDATOR']),
-        makeBatter('b5', '宮崎 敏郎', '三', 3, 88, 78, 46, 68, 72, 78, ['HIT_MAKER', 'CLUTCH_HIT']),
-        makeBatter('b6', '度会 隆輝', '右', 2, 76, 68, 78, 76, 70, 68, []),
-        makeBatter('b7', '森 敬斗', '遊', 2, 68, 56, 86, 84, 78, 70, []),
-        makeBatter('b8', '山本 祐大', '捕', 2, 74, 64, 56, 86, 84, 84, ['CHANCE_B']),
-        makePitcher('bp1', '東 克樹', 'SP', 150, 92, 90, ['チェンジアップ 6', 'スライダー 4', 'カットボール 3'], 76, 76, ['PINCH_A']),
-        makePitcher('bp2', 'ジャクソン', 'SP', 158, 78, 84, ['チェンジアップ 5', 'スライダー 5'], 66, 65, ['DOCTOR_K']),
-        makePitcher('bp3', 'ケイ', 'SP', 157, 76, 82, ['スライダー 5', 'チェンジアップ 4'], 65, 65, ['HEAVY_BALL']),
-        makePitcher('bp4', '伊勢 大夢', 'RP', 154, 80, 60, ['フォーク 5', 'スライダー 4'], 68, 66, ['PINCH_B']),
-        makePitcher('bp5', '森原 康平', 'CP', 154, 84, 56, ['フォーク 6', 'カットボール 3'], 68, 68, ['PINCH_A']),
-        makeBatter('b_b2', '蝦名 達夫', '外', 3, 68, 72, 74, 80, 74, 70, [], 2)
-      ]
-    },
-    {
-      id: 'CARP', name: '広島東洋カープ', color: '#ef4444', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('c1', '秋山 翔吾', '中', 2, 80, 64, 72, 76, 80, 82, ['AVE_HITTER']),
-        makeBatter('c2', '矢野 雅哉', '遊', 2, 68, 48, 86, 94, 96, 90, []),
-        makeBatter('c3', '小園 海斗', '三', 2, 82, 66, 80, 80, 78, 76, ['CHANCE_A', 'AVE_HITTER']),
-        makeBatter('c4', '末包 昇大', '左', 4, 72, 86, 58, 76, 64, 62, ['POWER_HITTER', 'PULL_HIT']),
-        makeBatter('c5', '坂倉 将吾', '捕', 3, 78, 76, 60, 80, 76, 76, ['CLUTCH_HIT']),
-        makeBatter('c6', '堂林 翔太', '一', 3, 70, 72, 66, 74, 72, 72, []),
-        makeBatter('c7', '菊池 涼介', '二', 2, 68, 58, 74, 84, 92, 90, []),
-        makeBatter('c8', '野間 峻祥', '右', 2, 74, 52, 84, 82, 80, 78, []),
-        makePitcher('cp1', '床田 寛樹', 'SP', 151, 86, 90, ['パーム 5', 'ツーシーム 5', 'スライダー 3'], 74, 74, ['PINCH_A']),
-        makePitcher('cp2', '森下 暢仁', 'SP', 155, 86, 88, ['カーブ 5', 'カットボール 4', 'チェンジアップ 4'], 76, 76, ['DOCTOR_K']),
-        makePitcher('cp3', '大瀬良 大地', 'SP', 152, 84, 86, ['カットボール 5', 'フォーク 4'], 74, 74, ['HEAVY_BALL']),
-        makePitcher('cp4', '島内 颯太郎', 'RP', 156, 78, 60, ['チェンジアップ 6', 'スライダー 3'], 66, 66, ['DOCTOR_K']),
-        makePitcher('cp5', '栗林 良吏', 'CP', 155, 86, 56, ['フォーク 7', 'カーブ 3'], 70, 70, ['DOCTOR_K', 'PINCH_A']),
-        makeBatter('c_b2', '田村 俊介', '外', 3, 70, 74, 72, 78, 72, 70, [], 2)
-      ]
-    },
-    {
-      id: 'SWALLOWS', name: '東京ヤクルトスワローズ', color: '#22c55e', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('s1', '塩見 泰隆', '中', 3, 76, 74, 88, 80, 82, 78, ['STEAL_A']),
-        makeBatter('s2', '長岡 秀樹', '遊', 2, 80, 62, 76, 80, 84, 82, ['AVE_HITTER']),
-        makeBatter('s3', 'サンタナ', '右', 3, 86, 84, 56, 74, 62, 64, ['AVE_HITTER', 'CLUTCH_HIT']),
-        makeBatter('s4', '村上 宗隆', '三', 4, 78, 96, 64, 76, 66, 64, ['ARCHIST', 'INTIMIDATOR', 'CHANCE_A']),
-        makeBatter('s5', 'オスナ', '一', 3, 76, 82, 54, 74, 76, 78, ['CHANCE_B']),
-        makeBatter('s6', '山田 哲人', '二', 3, 70, 78, 76, 74, 78, 78, ['PULL_HIT']),
-        makeBatter('s7', '西川 遥輝', '左', 2, 72, 54, 82, 68, 74, 76, []),
-        makeBatter('s8', '中村 悠平', '捕', 2, 66, 54, 54, 82, 84, 86, []),
-        makePitcher('sp1', '吉村 貢司郎', 'SP', 154, 82, 84, ['フォーク 5', 'スライダー 4'], 68, 68, ['DOCTOR_K']),
-        makePitcher('sp2', '高橋 奎二', 'SP', 155, 74, 82, ['スライダー 5', 'チェンジアップ 4'], 66, 65, ['DOCTOR_K', 'NOBI_A']),
-        makePitcher('sp3', 'サイスニード', 'SP', 153, 80, 82, ['カーブ 5', 'チェンジアップ 4'], 68, 68, []),
-        makePitcher('sp4', '木澤 尚文', 'RP', 156, 76, 60, ['シュート 5', 'フォーク 4'], 66, 66, ['HEAVY_BALL']),
-        makePitcher('sp5', '田口 麗斗', 'CP', 148, 84, 58, ['スライダー 6', 'チェンジアップ 3'], 72, 72, ['PINCH_A']),
-        makeBatter('s_b2', '内山 壮真', '捕', 3, 72, 70, 68, 78, 74, 74, [], 2)
-      ]
-    },
-    {
-      id: 'DRAGONS', name: '中日ドラゴンズ', color: '#0284c7', wins: 0, losses: 0, draws: 0,
-      players: [
-        makeBatter('d1', '岡林 勇希', '中', 2, 78, 52, 88, 86, 88, 84, ['AVE_HITTER']),
-        makeBatter('d2', '田中 幹也', '二', 2, 72, 46, 90, 76, 90, 86, ['STEAL_A']),
-        makeBatter('d3', '福永 裕基', '三', 3, 78, 72, 72, 76, 74, 74, ['CLUTCH_HIT']),
-        makeBatter('d4', '細川 成也', '右', 4, 80, 88, 64, 82, 70, 68, ['POWER_HITTER', 'CHANCE_A']),
-        makeBatter('d5', '石川 昂弥', '一', 3, 72, 80, 60, 76, 72, 72, []),
-        makeBatter('d6', 'カリステ', '左', 3, 74, 72, 74, 78, 72, 70, []),
-        makeBatter('d7', '村松 開人', '遊', 2, 74, 54, 78, 76, 80, 78, []),
-        makeBatter('d8', '木下 拓哉', '捕', 2, 66, 62, 48, 84, 82, 82, []),
-        makePitcher('dp1', '高橋 宏斗', 'SP', 158, 86, 90, ['スプリット 7', 'カットボール 4'], 72, 72, ['DOCTOR_K', 'PINCH_A', 'NOBI_A']),
-        makePitcher('dp2', '小笠原 慎之介', 'SP', 152, 82, 88, ['チェンジアップ 5', 'ナックルカーブ 4'], 70, 70, []),
-        makePitcher('dp3', '柳 裕也', 'SP', 149, 86, 86, ['カットボール 5', 'カーブ 5'], 74, 74, ['PINCH_B']),
-        makePitcher('dp4', '清水 達也', 'RP', 155, 82, 62, ['フォーク 6', 'スライダー 3'], 68, 68, ['DOCTOR_K']),
-        makePitcher('dp5', '松山 晋也', 'CP', 159, 82, 56, ['フォーク 6', 'スライダー 3'], 66, 66, ['DOCTOR_K', 'NOBI_A']),
-        makeBatter('d_b2', 'ブライト 健太', '外', 3, 66, 76, 78, 80, 72, 68, [], 2)
-      ]
-    }
+    // ---------------- セ・リーグ ----------------
+    { id:'T', lg:'C', name:'阪神タイガース', abbr:'阪神', color:'#ca8a04', park:'甲子園', funds:550000, w:0, l:0, d:0, players:[
+      B('近本 光司','中',31, 2, 79,60,89,73,86,82,74, ['AVEH','STL']),
+      B('中野 拓夢','二',30, 2, 78,46,84,72,83,80,68, ['STL']),
+      B('森下 翔太','右',26, 4, 79,89,72,82,72,68,80, ['POWH','WIDE']),
+      B('佐藤 輝明','三',27, 4, 81,94,74,80,62,54,78, ['ARCH','CH_B','SO_R']),
+      B('大山 悠輔','一',31, 3, 78,80,58,74,78,82,76, ['CH_A','WIDE']),
+      B('前川 右京','左',23, 3, 73,74,64,68,64,64,70, []),
+      B('木浪 聖也','遊',32, 2, 66,54,66,76,74,74,62, ['CH_B']),
+      B('坂本 誠志郎','捕',32, 2, 61,52,50,82,85,86,66, []),
+      B('井上 広大','DH',25, 3, 64,78,66,76,62,58,56, ['SO_R']),
+      B('小幡 竜平','遊',26, 2, 64,50,78,80,82,76,58, []),
+      P('村上 頌樹','SP',28, 150,85,90, [['ストレート',1,78,86,44],['フォーク',5,84,82,24],['カットボール',4,76,84,20],['カーブ',3,64,74,12]], 74,74, ['IRON','PIN_A','SLOW']),
+      P('髙橋 遥人','SP',30, 151,92,82, [['ストレート',1,86,92,42],['スライダー',6,92,86,32],['ツーシーム',3,78,88,16],['チェンジアップ',2,58,68,10]], 70,70, ['K_UP','NOBI','PIN_A']),
+      P('才木 浩人','SP',27, 158,82,84, [['ストレート',1,92,80,46],['フォーク',6,91,78,30],['スライダー',4,74,78,16],['カーブ',2,54,64,8]], 68,66, ['DORK','HVY']),
+      P('大竹 耕太郎','SP',31, 145,86,80, [['ストレート',1,68,86,36],['チェンジアップ',5,80,84,28],['スライダー',4,72,82,20],['スローカーブ',3,66,76,16]], 74,74, ['SLOW']),
+      P('門別 啓人','SP',22, 152,70,76, [['ストレート',1,76,72,48],['スライダー',4,74,70,28],['フォーク',3,68,66,16],['カーブ',2,52,60,8]], 65,64, []),
+      P('桐敷 拓馬','RP',27, 152,82,58, [['ストレート',1,80,82,45],['スライダー',5,84,80,30],['フォーク',4,78,76,25]], 66,66, ['PIN_A']),
+      P('石井 大智','RP',29, 154,84,56, [['ストレート',1,82,84,48],['シンカー',5,84,80,32],['スライダー',3,70,76,20]], 68,68, ['K_UP']),
+      P('岩崎 優','CP',35, 149,85,54, [['ストレート',1,82,86,50],['スライダー',5,84,82,30],['チェンジアップ',4,76,78,20]], 68,68, ['PIN_A','NOBI'])
+    ]},
+    { id:'G', lg:'C', name:'読売ジャイアンツ', abbr:'巨人', color:'#ea580c', park:'東京ドーム', funds:600000, w:0, l:0, d:0, players:[
+      B('浦田 俊輔','遊',24, 1, 73,44,92,76,82,76,70, ['STL']),
+      B('吉川 尚輝','二',31, 2, 76,60,84,78,90,86,70, ['CH_B']),
+      B('泉口 友汰','三',27, 2, 72,62,74,78,80,78,76, []),
+      B('ダルベック','一',31, 4, 68,87,52,74,64,62,64, ['POWH','SO_R']),
+      B('松本 剛','中',33, 2, 75,54,78,74,78,78,66, []),
+      B('ヘルナンデス','右',31, 3, 74,76,72,78,74,72,68, ['WIDE']),
+      B('丸 佳浩','左',37, 3, 72,68,60,70,72,76,78, ['EYE']),
+      B('岸田 行倫','捕',30, 2, 66,62,56,82,80,80,64, []),
+      B('浅野 翔吾','DH',22, 3, 68,78,78,82,72,68,62, ['PULL']),
+      B('門脇 誠','遊',25, 2, 65,50,84,86,88,84,60, []),
+      P('井上 温大','SP',25, 153,81,82, [['ストレート',1,84,80,44],['スライダー',5,86,82,30],['フォーク',4,78,76,18],['チェンジアップ',2,58,66,8]], 68,68, ['K_UP','PIN_A']),
+      P('戸郷 翔征','SP',26, 155,78,90, [['ストレート',1,82,78,44],['フォーク',6,86,76,32],['スライダー',4,72,76,16],['カーブ',2,54,64,8]], 72,70, ['IRON','K_UP']),
+      P('山崎 伊織','SP',28, 153,82,84, [['ストレート',1,80,82,42],['フォーク',5,82,78,26],['シュート',4,76,80,20],['スライダー',3,68,74,12]], 74,74, ['PIN_A']),
+      P('グリフィン','SP',31, 152,80,80, [['ストレート',1,78,80,44],['カットボール',5,80,80,28],['カーブ',4,74,74,18],['チェンジアップ',2,58,66,10]], 68,68, []),
+      P('赤星 優志','SP',27, 151,82,78, [['ストレート',1,74,82,42],['カットボール',4,76,80,26],['フォーク',4,74,76,22],['カーブ',2,56,66,10]], 70,70, []),
+      P('田中 瑛斗','RP',27, 154,82,58, [['ストレート',1,82,80,42],['シュート',6,88,82,36],['スライダー',4,76,76,22]], 68,68, ['HVY','PIN_A']),
+      P('大勢','CP',27, 160,78,56, [['ストレート',1,92,76,50],['フォーク',6,88,74,34],['スライダー',4,74,74,16]], 66,64, ['DORK','NOBI']),
+      P('マルティネス','CP',30, 161,88,58, [['ストレート',1,95,88,52],['スプリット',6,94,84,32],['スライダー',4,78,82,16]], 70,70, ['DORK','PIN_A','NOBI'])
+    ]},
+    { id:'DB', lg:'C', name:'横浜DeNAベイスターズ', abbr:'DeNA', color:'#2563eb', park:'横浜スタジアム', funds:480000, w:0, l:0, d:0, players:[
+      B('度会 隆輝','右',24, 2, 76,66,78,76,70,68,68, []),
+      B('梶原 昂希','中',27, 2, 74,66,86,78,76,70,58, ['STL']),
+      B('佐野 恵太','左',32, 3, 74,72,52,64,62,68,74, ['AVEH']),
+      B('牧 秀悟','二',28, 4, 78,88,62,76,72,74,74, ['POWH','CH_A']),
+      B('オースティン','一',35, 4, 80,90,56,76,68,70,80, ['ARCH','INTM']),
+      B('宮崎 敏郎','三',37, 3, 82,76,44,66,68,76,78, ['HITM','WIDE']),
+      B('山本 祐大','捕',28, 2, 72,62,56,86,84,84,68, []),
+      B('森 敬斗','遊',24, 2, 66,54,86,84,78,70,58, []),
+      B('筒香 嘉智','DH',35, 4, 66,82,46,66,56,62,74, ['POWH']),
+      B('林 琢真','遊',26, 2, 64,48,84,76,78,74,60, []),
+      P('東 克樹','SP',31, 150,90,88, [['ストレート',1,80,90,42],['チェンジアップ',6,88,86,30],['スライダー',4,76,84,18],['カットボール',3,70,82,10]], 76,76, ['CTRL','PIN_A']),
+      P('ケイ','SP',31, 157,74,82, [['ストレート',1,84,74,46],['スライダー',5,82,76,30],['チェンジアップ',4,74,72,16],['カーブ',2,54,62,8]], 65,65, ['HVY']),
+      P('大貫 晋一','SP',32, 149,82,80, [['ストレート',1,72,82,38],['スプリット',5,80,78,30],['ツーシーム',4,74,80,20],['カーブ',3,62,72,12]], 72,72, []),
+      P('竹田 祐','SP',27, 153,78,80, [['ストレート',1,78,78,44],['フォーク',5,80,76,28],['スライダー',4,74,76,20],['カーブ',2,56,66,8]], 68,68, []),
+      P('石田 裕太郎','SP',24, 150,82,78, [['ストレート',1,74,82,44],['スライダー',5,78,80,30],['フォーク',3,70,74,18],['カーブ',2,56,66,8]], 68,68, []),
+      P('伊勢 大夢','RP',28, 154,78,58, [['ストレート',1,82,78,48],['フォーク',5,82,74,30],['スライダー',4,74,74,22]], 68,66, []),
+      P('ウィック','RP',33, 157,72,56, [['ストレート',1,84,72,48],['カーブ',5,82,72,32],['カットボール',3,70,72,20]], 64,64, ['K_UP']),
+      P('森原 康平','CP',35, 154,82,54, [['ストレート',1,82,82,48],['フォーク',6,86,78,36],['カットボール',3,70,78,16]], 68,68, ['PIN_A'])
+    ]},
+    { id:'C', lg:'C', name:'広島東洋カープ', abbr:'広島', color:'#dc2626', park:'マツダスタジアム', funds:450000, w:0, l:0, d:0, players:[
+      B('秋山 翔吾','中',38, 2, 74,58,68,74,78,80,70, ['AVEH']),
+      B('矢野 雅哉','遊',28, 2, 64,46,86,94,96,90,66, []),
+      B('小園 海斗','三',26, 2, 78,64,80,80,78,76,68, ['CH_B']),
+      B('坂倉 将吾','捕',28, 3, 72,74,58,80,76,76,76, ['WIDE']),
+      B('末包 昇大','左',30, 4, 68,84,56,76,62,60,64, ['POWH','SO_R']),
+      B('ファビアン','右',28, 3, 72,78,70,78,72,68,64, []),
+      B('モンテロ','一',28, 3, 70,78,56,72,66,68,64, []),
+      B('菊池 涼介','二',36, 2, 66,58,70,84,90,88,68, []),
+      B('田村 俊介','DH',23, 3, 68,72,72,78,72,70,64, []),
+      B('野間 峻祥','外',33, 2, 70,50,82,82,78,76,66, []),
+      P('床田 寛樹','SP',31, 151,84,88, [['ストレート',1,78,84,40],['パーム',5,82,80,26],['ツーシーム',5,80,82,22],['スライダー',3,68,76,12]], 74,74, ['PIN_A']),
+      P('森下 暢仁','SP',29, 155,84,86, [['ストレート',1,82,84,42],['カーブ',5,80,78,22],['カットボール',4,78,82,20],['チェンジアップ',4,76,78,16]], 76,76, ['K_UP']),
+      P('大瀬良 大地','SP',35, 151,82,82, [['ストレート',1,74,82,38],['カットボール',5,80,82,32],['フォーク',4,74,76,20],['カーブ',2,58,68,10]], 74,74, ['HVY']),
+      P('玉村 昇悟','SP',25, 148,80,78, [['ストレート',1,72,80,42],['スライダー',4,76,78,28],['チェンジアップ',4,74,76,20],['カーブ',2,58,68,10]], 70,70, []),
+      P('常廣 羽也斗','SP',25, 155,70,78, [['ストレート',1,82,70,48],['フォーク',5,82,70,32],['スライダー',3,68,68,20]], 66,66, ['K_UP']),
+      P('島内 颯太郎','RP',30, 156,76,58, [['ストレート',1,84,76,48],['チェンジアップ',6,86,76,36],['スライダー',3,68,72,16]], 66,66, ['K_UP']),
+      P('森浦 大輔','RP',28, 150,78,56, [['ストレート',1,78,78,46],['チェンジアップ',5,82,76,34],['スライダー',4,72,74,20]], 68,68, []),
+      P('栗林 良吏','CP',30, 155,84,54, [['ストレート',1,84,84,44],['フォーク',7,92,80,38],['カーブ',3,68,74,18]], 70,70, ['DORK','PIN_A'])
+    ]},
+    { id:'S', lg:'C', name:'東京ヤクルトスワローズ', abbr:'ヤクルト', color:'#16a34a', park:'神宮球場', funds:460000, w:0, l:0, d:0, players:[
+      B('岩田 幸宏','中',29, 1, 70,44,92,72,82,78,60, ['STL']),
+      B('長岡 秀樹','遊',25, 2, 72,62,76,80,84,82,66, []),
+      B('増田 珠','左',27, 2, 78,64,70,74,72,72,68, ['AVEH']),
+      B('サンタナ','右',34, 3, 74,80,52,72,60,62,80, ['EYE','WIDE']),
+      B('オスナ','一',34, 3, 72,78,52,74,74,76,66, []),
+      B('山田 哲人','二',34, 3, 66,74,70,72,74,76,72, ['PULL']),
+      B('内山 壮真','三',24, 3, 70,70,68,78,72,72,68, []),
+      B('中村 悠平','捕',36, 2, 64,52,50,82,84,86,68, []),
+      B('澤井 廉','DH',26, 3, 66,78,64,74,64,62,62, []),
+      B('武岡 龍世','内',25, 2, 64,54,76,76,78,74,60, []),
+      P('山野 太一','SP',27, 151,82,82, [['ストレート',1,80,82,44],['スライダー',5,84,80,30],['チェンジアップ',4,76,78,18],['カーブ',2,56,66,8]], 70,70, ['PIN_A']),
+      P('吉村 貢司郎','SP',28, 154,80,84, [['ストレート',1,80,80,44],['フォーク',5,82,78,30],['スライダー',4,74,76,18],['カーブ',2,56,66,8]], 68,68, ['K_UP']),
+      P('高橋 奎二','SP',29, 155,70,80, [['ストレート',1,84,70,48],['スライダー',5,80,72,28],['チェンジアップ',4,74,68,16],['カーブ',2,54,62,8]], 66,65, ['K_UP','NOBI']),
+      P('奥川 恭伸','SP',25, 153,82,74, [['ストレート',1,80,82,46],['スライダー',5,82,80,32],['フォーク',4,74,76,22]], 68,68, []),
+      P('中村 優斗','SP',23, 157,74,78, [['ストレート',1,86,74,50],['スライダー',4,78,74,28],['フォーク',4,76,70,22]], 66,66, ['K_UP']),
+      P('木澤 尚文','RP',28, 156,74,58, [['ストレート',1,80,74,40],['シュート',5,82,76,36],['フォーク',4,76,72,24]], 66,66, ['HVY']),
+      P('大西 広樹','RP',29, 151,82,58, [['ストレート',1,78,82,42],['フォーク',5,82,78,32],['スライダー',4,76,80,26]], 70,70, ['PIN_A']),
+      P('田口 麗斗','CP',31, 148,82,56, [['ストレート',1,76,82,44],['スライダー',6,86,80,38],['チェンジアップ',3,70,76,18]], 72,72, ['PIN_A'])
+    ]},
+    { id:'D', lg:'C', name:'中日ドラゴンズ', abbr:'中日', color:'#0284c7', park:'バンテリンドーム', funds:460000, w:0, l:0, d:0, players:[
+      B('岡林 勇希','中',24, 2, 76,52,88,86,88,84,66, ['AVEH']),
+      B('村松 開人','遊',25, 2, 72,58,78,76,80,78,78, ['EYE']),
+      B('福永 裕基','二',30, 3, 74,70,72,76,74,74,68, ['WIDE']),
+      B('細川 成也','右',28, 4, 68,87,62,82,70,68,82, ['POWH','EYE','SO_R']),
+      B('ボスラー','一',33, 3, 72,80,54,72,66,68,68, []),
+      B('石川 昂弥','三',25, 3, 68,78,58,76,70,70,62, []),
+      B('上林 誠知','左',31, 3, 68,72,76,86,78,74,60, []),
+      B('木下 拓哉','捕',34, 2, 64,62,48,84,82,82,66, []),
+      B('カリステ','DH',34, 3, 70,70,72,78,70,68,60, []),
+      B('田中 幹也','二',26, 2, 68,44,90,76,90,86,62, ['STL']),
+      P('髙橋 宏斗','SP',24, 158,78,88, [['ストレート',1,93,78,46],['スプリット',7,95,78,34],['カットボール',4,80,80,14],['カーブ',2,58,66,6]], 72,72, ['DORK','NOBI','PIN_A']),
+      P('柳 裕也','SP',32, 149,86,86, [['ストレート',1,76,86,38],['カットボール',5,84,86,30],['カーブ',5,80,80,18],['チェンジアップ',4,76,80,14]], 74,74, ['CTRL','PIN_A']),
+      P('金丸 夢斗','SP',23, 154,84,82, [['ストレート',1,86,84,46],['スプリット',5,84,80,28],['スライダー',4,78,82,18],['カーブ',2,58,68,8]], 70,70, ['K_UP']),
+      P('涌井 秀章','SP',40, 148,82,78, [['ストレート',1,72,82,36],['スライダー',4,76,80,26],['チェンジアップ',4,74,78,22],['シュート',3,70,78,16]], 74,74, ['SLOW']),
+      P('松葉 貴大','SP',36, 144,86,74, [['ストレート',1,66,86,36],['カットボール',4,76,84,28],['スプリット',4,74,80,22],['カーブ',3,64,74,14]], 72,72, ['SLOW']),
+      P('清水 達也','RP',27, 155,80,58, [['ストレート',1,84,80,46],['フォーク',6,88,78,38],['スライダー',3,70,74,16]], 68,68, ['K_UP']),
+      P('藤嶋 健人','RP',28, 151,82,58, [['ストレート',1,78,82,44],['スプリット',5,82,78,34],['ナックルカーブ',4,74,74,22]], 70,70, ['PIN_A']),
+      P('松山 晋也','CP',26, 159,82,56, [['ストレート',1,92,82,50],['フォーク',6,90,78,36],['スライダー',3,70,74,14]], 66,66, ['DORK','NOBI'])
+    ]},
+
+    // ---------------- パ・リーグ ----------------
+    { id:'H', lg:'P', name:'福岡ソフトバンクホークス', abbr:'SB', color:'#eab308', park:'みずほPayPay', funds:700000, w:0, l:0, d:0, players:[
+      B('周東 佑京','中',30, 2, 74,52,99,78,86,84,68, ['STL']),
+      B('牧原 大成','二',34, 2, 81,58,82,78,84,82,58, ['AVEH']),
+      B('柳田 悠岐','右',38, 3, 81,80,64,72,62,66,78, ['AVEH','WIDE']),
+      B('近藤 健介','左',33, 4, 86,88,62,70,66,72,95, ['ARCH','EYE','CH_A']),
+      B('山川 穂高','一',35, 4, 66,90,44,64,62,64,72, ['ARCH','SO_R']),
+      B('栗原 陵矢','三',30, 3, 76,82,66,78,76,76,76, ['POWH','CH_B']),
+      B('今宮 健太','遊',35, 2, 70,62,70,84,86,84,68, []),
+      B('海野 隆司','捕',29, 2, 62,58,60,84,80,78,58, []),
+      B('正木 智也','DH',27, 3, 72,78,66,74,66,66,66, []),
+      B('川瀬 晃','内',29, 2, 68,48,78,78,82,80,64, []),
+      P('大津 亮介','SP',27, 152,84,84, [['ストレート',1,80,84,40],['チェンジアップ',5,84,82,26],['スライダー',4,78,82,20],['フォーク',4,76,78,14]], 72,72, ['PIN_A']),
+      P('モイネロ','SP',31, 158,82,86, [['ストレート',1,90,82,42],['カーブ',6,88,80,22],['チェンジアップ',5,86,80,22],['スライダー',4,78,78,14]], 74,74, ['DORK','PIN_A']),
+      P('有原 航平','SP',34, 153,84,88, [['ストレート',1,78,84,36],['カットボール',5,82,84,26],['チェンジアップ',4,78,80,20],['フォーク',4,76,78,18]], 74,74, ['IRON']),
+      P('上沢 直之','SP',32, 152,80,84, [['ストレート',1,78,80,42],['フォーク',5,80,78,26],['スライダー',4,76,78,20],['カーブ',3,64,72,12]], 70,70, []),
+      P('前田 純','SP',26, 148,82,78, [['ストレート',1,74,82,42],['チェンジアップ',5,80,80,30],['スライダー',4,74,78,20],['カーブ',2,58,68,8]], 70,70, []),
+      P('松本 裕樹','RP',30, 156,82,58, [['ストレート',1,86,82,48],['フォーク',5,84,78,32],['スライダー',4,76,78,20]], 68,68, ['K_UP']),
+      P('ヘルナンデス','RP',33, 158,76,58, [['ストレート',1,88,76,50],['スライダー',5,84,76,34],['チェンジアップ',3,70,72,16]], 66,66, ['K_UP']),
+      P('杉山 一樹','CP',29, 160,78,58, [['ストレート',1,92,78,52],['フォーク',6,90,76,36],['スライダー',3,70,72,12]], 66,66, ['DORK','NOBI'])
+    ]},
+    { id:'L', lg:'P', name:'埼玉西武ライオンズ', abbr:'西武', color:'#1d4ed8', park:'ベルーナドーム', funds:490000, w:0, l:0, d:0, players:[
+      B('西川 愛也','中',27, 2, 74,64,82,78,82,80,68, []),
+      B('源田 壮亮','遊',33, 2, 72,50,82,86,94,92,68, []),
+      B('外崎 修汰','二',34, 3, 72,70,78,78,84,82,72, []),
+      B('ネビン','一',29, 3, 76,82,56,74,72,74,74, ['CH_B']),
+      B('渡部 聖弥','左',24, 3, 74,76,76,80,74,72,68, []),
+      B('佐藤 龍世','三',29, 3, 72,68,64,74,74,74,74, ['CH_A']),
+      B('長谷川 信哉','右',24, 2, 70,66,80,78,76,72,64, []),
+      B('古賀 悠斗','捕',27, 2, 64,60,58,84,80,80,64, []),
+      B('セデーニョ','DH',28, 4, 70,84,50,68,60,62,68, ['POWH']),
+      B('滝澤 夏央','内',23, 1, 66,42,88,76,86,82,64, ['STL']),
+      P('平良 海馬','SP',27, 160,70,82, [['ストレート',1,94,72,42],['カットボール',5,88,78,24],['チェンジアップ',4,86,74,18],['スライダー',3,72,72,10],['スプリット',2,66,66,6]], 70,70, ['HVY','DORK','PIN_A']),
+      P('隅田 知一郎','SP',27, 154,90,86, [['ストレート',1,84,88,42],['チェンジアップ',6,90,88,30],['スライダー',4,78,86,18],['カーブ',3,64,76,10]], 72,72, ['CTRL','K_UP','SLOW']),
+      P('武内 夏暉','SP',25, 153,84,84, [['ストレート',1,82,84,44],['チェンジアップ',5,84,82,28],['スライダー',4,76,80,18],['ツーシーム',3,72,80,10]], 72,72, ['PIN_A']),
+      P('今井 達也','SP',28, 159,74,90, [['ストレート',1,90,74,46],['スライダー',6,88,76,32],['チェンジアップ',4,76,72,14],['フォーク',2,64,64,8]], 70,70, ['DORK','IRON']),
+      P('渡邉 勇太朗','SP',26, 152,78,80, [['ストレート',1,78,78,44],['カットボール',4,78,78,28],['フォーク',4,76,74,18],['カーブ',2,58,68,10]], 68,68, []),
+      P('甲斐野 央','RP',30, 158,76,58, [['ストレート',1,86,76,48],['フォーク',6,88,74,38],['スライダー',3,68,72,14]], 66,66, ['K_UP']),
+      P('佐藤 隼輔','RP',26, 154,76,58, [['ストレート',1,84,76,48],['スライダー',5,82,76,32],['チェンジアップ',3,70,72,20]], 68,68, ['NOBI']),
+      P('ウィンゲンター','CP',32, 159,80,56, [['ストレート',1,90,80,52],['スライダー',6,88,78,36],['チェンジアップ',3,70,72,12]], 66,66, ['DORK'])
+    ]},
+    { id:'F', lg:'P', name:'北海道日本ハムファイターズ', abbr:'日本ハム', color:'#0284c7', park:'エスコンF', funds:520000, w:0, l:0, d:0, players:[
+      B('水谷 瞬','左',25, 3, 76,76,80,74,68,66,68, ['AVEH']),
+      B('清宮 幸太郎','三',27, 4, 76,86,62,72,66,66,74, ['POWH']),
+      B('万波 中正','右',26, 4, 72,90,76,94,82,74,66, ['ARCH']),
+      B('レイエス','DH',31, 4, 84,92,44,64,46,50,76, ['ARCH','INTM']),
+      B('郡司 裕也','一',29, 3, 76,74,58,74,68,70,74, ['CH_B']),
+      B('野村 佑希','一',26, 3, 72,80,62,72,66,66,68, []),
+      B('水野 達稀','遊',26, 2, 68,64,80,78,78,74,66, []),
+      B('田宮 裕涼','捕',26, 2, 74,58,78,86,78,76,68, []),
+      B('五十幡 亮汰','中',28, 1, 66,46,96,76,84,78,60, ['STL']),
+      B('石井 一成','二',32, 2, 68,60,72,76,78,76,66, []),
+      P('北山 亘基','SP',27, 157,80,84, [['ストレート',1,88,80,46],['フォーク',5,86,78,28],['スライダー',4,78,78,18],['カーブ',2,58,68,8]], 70,70, ['K_UP','NOBI']),
+      P('伊藤 大海','SP',29, 156,84,92, [['ストレート',1,84,84,40],['スライダー',5,84,82,24],['スプリット',5,82,80,20],['カーブ',4,74,76,16]], 78,78, ['IRON','K_UP']),
+      P('山崎 福也','SP',34, 148,86,84, [['ストレート',1,74,86,38],['チェンジアップ',5,82,84,26],['スライダー',4,76,82,20],['カーブ',4,74,78,16]], 76,76, ['CTRL']),
+      P('金村 尚真','SP',26, 152,84,82, [['ストレート',1,78,84,44],['スプリット',5,82,80,30],['スライダー',4,76,80,18],['カーブ',2,58,68,8]], 70,70, []),
+      P('達 孝太','SP',22, 156,78,80, [['ストレート',1,84,78,48],['フォーク',5,82,76,30],['スライダー',4,74,74,22]], 68,68, []),
+      P('河野 竜生','RP',28, 150,82,58, [['ストレート',1,78,82,46],['カットボール',5,82,80,32],['チェンジアップ',4,74,76,22]], 70,70, ['PIN_A']),
+      P('池田 隆英','RP',32, 153,80,58, [['ストレート',1,80,80,46],['フォーク',5,82,78,34],['スライダー',4,74,76,20]], 68,68, []),
+      P('田中 正義','CP',32, 158,80,56, [['ストレート',1,90,80,52],['フォーク',5,84,76,32],['スライダー',4,74,76,16]], 68,68, ['DORK','NOBI'])
+    ]},
+    { id:'B', lg:'P', name:'オリックス・バファローズ', abbr:'オリ', color:'#1e3a8a', park:'京セラドーム', funds:500000, w:0, l:0, d:0, players:[
+      B('西川 龍馬','左',32, 2, 78,68,72,72,72,74,64, ['AVEH']),
+      B('太田 椋','二',25, 3, 76,72,74,78,78,76,68, []),
+      B('森 友哉','捕',31, 3, 78,76,60,78,72,74,78, ['WIDE','EYE']),
+      B('頓宮 裕真','一',30, 4, 70,82,52,72,66,68,68, ['POWH']),
+      B('杉本 裕太郎','右',35, 4, 68,84,60,74,66,66,64, ['POWH']),
+      B('紅林 弘太郎','遊',24, 3, 72,72,66,84,84,80,68, []),
+      B('宗 佑磨','三',30, 2, 68,64,76,84,82,78,66, []),
+      B('中川 圭太','中',30, 2, 74,66,76,74,76,76,68, []),
+      B('ディアス','DH',28, 3, 70,80,56,70,60,62,64, []),
+      B('若月 健矢','捕',31, 2, 66,56,60,86,84,82,62, []),
+      P('エスピノーザ','SP',29, 155,82,84, [['ストレート',1,84,82,42],['チェンジアップ',5,86,80,28],['カーブ',4,78,78,18],['スライダー',3,72,76,12]], 70,70, ['PIN_A']),
+      P('宮城 大弥','SP',25, 154,84,88, [['ストレート',1,84,84,42],['スライダー',6,86,82,26],['チェンジアップ',5,82,82,20],['スローカーブ',4,76,78,12]], 74,74, ['K_UP','SLOW']),
+      P('九里 亜蓮','SP',35, 149,74,88, [['ストレート',1,74,74,36],['ツーシーム',5,80,76,28],['チェンジアップ',4,76,74,20],['カットボール',4,74,76,16]], 74,74, ['IRON']),
+      P('曽谷 龍平','SP',26, 154,76,82, [['ストレート',1,82,76,46],['スライダー',5,84,78,32],['フォーク',4,76,74,22]], 68,68, ['K_UP']),
+      P('山下 舜平大','SP',24, 160,66,80, [['ストレート',1,94,66,54],['カーブ',6,88,68,26],['フォーク',4,80,64,20]], 64,64, ['DORK','NOBI']),
+      P('ペルドモ','RP',33, 154,80,58, [['ストレート',1,80,80,44],['シンカー',5,84,80,34],['スライダー',4,74,76,22]], 68,68, ['HVY']),
+      P('古田島 成龍','RP',27, 152,80,58, [['ストレート',1,80,80,46],['チェンジアップ',5,82,78,32],['スライダー',4,74,76,22]], 68,68, ['PIN_A']),
+      P('マチャド','CP',34, 161,80,56, [['ストレート',1,92,80,50],['チェンジアップ',6,90,78,34],['スライダー',4,74,76,16]], 66,66, ['DORK'])
+    ]},
+    { id:'M', lg:'P', name:'千葉ロッテマリーンズ', abbr:'ロッテ', color:'#475569', park:'ZOZOマリン', funds:460000, w:0, l:0, d:0, players:[
+      B('藤原 恭大','中',26, 2, 74,60,84,80,82,78,66, []),
+      B('西川 史礁','左',23, 3, 79,74,76,78,74,72,70, ['AVEH']),
+      B('ソト','一',37, 4, 72,84,48,68,68,72,72, ['POWH','CH_A']),
+      B('山口 航輝','DH',26, 4, 72,92,54,70,58,60,70, ['ARCH','PULL']),
+      B('ポランコ','右',35, 4, 68,84,54,68,54,58,68, ['POWH']),
+      B('佐藤 都志也','捕',28, 2, 74,64,64,80,78,78,68, []),
+      B('安田 尚憲','三',27, 3, 70,74,56,74,72,72,72, []),
+      B('藤岡 裕大','二',33, 2, 70,60,72,76,78,78,74, ['EYE']),
+      B('友杉 篤輝','遊',26, 1, 68,44,86,78,84,80,62, ['STL']),
+      B('高部 瑛斗','外',29, 2, 74,52,88,78,82,78,66, ['STL']),
+      P('種市 篤暉','SP',28, 156,78,86, [['ストレート',1,86,78,46],['フォーク',6,90,76,34],['スライダー',4,76,76,20]], 68,68, ['DORK']),
+      P('小島 和哉','SP',30, 150,80,86, [['ストレート',1,76,80,42],['スライダー',5,80,80,26],['チェンジアップ',4,76,78,20],['カーブ',3,64,72,12]], 72,72, ['IRON']),
+      P('ジャクソン','SP',29, 157,72,82, [['ストレート',1,86,72,46],['チェンジアップ',5,84,74,30],['スライダー',5,82,72,24]], 66,65, ['K_UP']),
+      P('西野 勇士','SP',35, 150,82,80, [['ストレート',1,74,82,42],['フォーク',5,82,78,32],['カットボール',4,74,80,18],['カーブ',2,58,68,8]], 72,72, []),
+      P('田中 晴也','SP',22, 156,76,78, [['ストレート',1,84,76,48],['フォーク',5,82,74,30],['スライダー',4,74,74,22]], 68,68, []),
+      P('鈴木 昭汰','RP',28, 153,82,58, [['ストレート',1,84,82,48],['スライダー',6,88,82,36],['ツーシーム',3,74,78,16]], 70,70, ['PIN_A','K_UP']),
+      P('横山 陸人','RP',25, 155,76,58, [['ストレート',1,84,76,48],['シンカー',5,82,74,32],['スライダー',4,74,74,20]], 68,68, []),
+      P('益田 直也','CP',37, 150,78,54, [['ストレート',1,76,78,40],['シンカー',6,84,78,42],['スライダー',4,72,76,18]], 70,70, ['PIN_A'])
+    ]},
+    { id:'E', lg:'P', name:'東北楽天ゴールデンイーグルス', abbr:'楽天', color:'#991b1b', park:'楽天モバイル', funds:450000, w:0, l:0, d:0, players:[
+      B('小郷 裕哉','右',30, 3, 72,68,82,82,78,76,70, ['STL']),
+      B('宗山 塁','遊',23, 2, 74,60,82,82,86,84,70, []),
+      B('辰己 涼介','中',29, 3, 76,68,86,92,92,86,70, []),
+      B('浅村 栄斗','一',36, 4, 72,82,54,72,70,74,78, ['POWH','EYE']),
+      B('フランコ','DH',34, 4, 70,82,46,70,58,60,64, ['POWH']),
+      B('鈴木 大地','三',37, 2, 72,58,60,72,74,78,72, []),
+      B('小深田 大翔','二',31, 2, 70,50,86,74,80,78,70, ['STL']),
+      B('太田 光','捕',30, 2, 62,56,56,84,82,82,64, []),
+      B('中島 大輔','左',25, 2, 70,58,84,78,78,76,64, []),
+      B('村林 一輝','内',29, 2, 68,58,76,82,84,80,64, []),
+      P('早川 隆久','SP',28, 153,82,88, [['ストレート',1,82,82,42],['チェンジアップ',5,82,80,26],['スライダー',5,80,82,20],['カーブ',3,64,74,12]], 72,72, ['IRON']),
+      P('荘司 康誠','SP',26, 157,80,84, [['ストレート',1,88,80,46],['フォーク',6,90,78,32],['カットボール',4,76,78,14],['カーブ',2,58,68,8]], 68,68, ['DORK','NOBI']),
+      P('藤井 聖','SP',30, 148,78,80, [['ストレート',1,74,78,42],['スライダー',5,80,78,30],['チェンジアップ',4,74,76,20],['カーブ',2,58,68,8]], 70,70, []),
+      P('古謝 樹','SP',25, 153,74,80, [['ストレート',1,80,74,46],['スライダー',5,80,74,30],['チェンジアップ',4,74,72,24]], 68,68, ['K_UP']),
+      P('内 星龍','SP',24, 152,78,78, [['ストレート',1,78,78,44],['スプリット',5,80,76,30],['スライダー',4,74,76,26]], 68,68, []),
+      P('鈴木 翔天','RP',30, 154,82,58, [['ストレート',1,84,82,48],['スライダー',5,86,80,36],['ツーシーム',3,72,78,16]], 70,70, ['PIN_A','K_UP']),
+      P('藤平 尚真','RP',28, 156,78,58, [['ストレート',1,86,78,48],['フォーク',6,88,76,36],['スライダー',3,70,74,16]], 68,68, ['DORK']),
+      P('則本 昂大','CP',35, 155,80,58, [['ストレート',1,84,80,46],['フォーク',6,86,78,34],['スライダー',4,76,78,20]], 72,72, ['K_UP','PIN_A'])
+    ]}
   ];
 }
 
-// ==========================================
-// 3. ゲーム状態・日程生成 (6球団 3回戦総当たり = 45試合)
-// ==========================================
-let state = {
-  teams: [],
-  userTeamId: '',
-  schedule: [],
-  currentGameIdx: 0,
-  recType: 'bat',
-  recMode: 'basic',
-  sortCol: 'avg',
-  sortAsc: false
-};
+// ============================================================
+// 3. 143試合・移動日・交流戦 完全日程ジェネレーター
+// ============================================================
+function generate143Schedule(teams) {
+  const cIds = teams.filter(t => t.lg === 'C').map(t => t.id);
+  const pIds = teams.filter(t => t.lg === 'P').map(t => t.id);
 
-function initSetup() {
-  const teams = buildCentralLeague();
-  const container = document.getElementById('team-select-list');
-  container.innerHTML = teams.map(t => {
-    const starBatter = t.players.find(p => !p.isPitcher && p.pow >= 82) || t.players[0];
-    const acePitcher = t.players.find(p => p.isPitcher);
-    return `
-      <div style="background: #0f172a; padding: 14px 16px; border-radius: 8px; border-left: 5px solid ${t.color}; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);">
-        <div class="flex between" style="margin-bottom: 8px;">
-          <strong style="font-size: 16px;">${t.name}</strong>
-          <button onclick="startNewSeason('${t.id}')">この球団で開始 ➔</button>
-        </div>
-        <div style="font-size: 12px; color: var(--muted);">
-          主砲: ${starBatter.name} (ミ${starBatter.con}/パ${starBatter.pow}) ｜ エース: ${acePitcher.name} (${acePitcher.vel}km)
-        </div>
-      </div>
-    `;
-  }).join('');
-}
+  // 6チーム サーキット方式 (5ラウンド)
+  function circleRounds(ids) {
+    const arr = [...ids];
+    const rounds = [];
+    for (let r = 0; r < 5; r++) {
+      const pairs = [];
+      for (let i = 0; i < 3; i++) pairs.push([arr[i], arr[5 - i]]);
+      rounds.push(pairs);
+      const last = arr.pop();
+      arr.splice(1, 0, last);
+    }
+    return rounds;
+  }
 
-function startNewSeason(userTeamId) {
-  state.teams = buildCentralLeague();
-  state.userTeamId = userTeamId;
-  state.schedule = [];
-  state.currentGameIdx = 0;
+  const cBase = circleRounds(cIds);
+  const pBase = circleRounds(pIds);
 
-  // 6球団 3回戦総当たり (計45試合・各球団15試合)
-  for (let round = 0; round < 3; round++) {
-    for (let i = 0; i < state.teams.length; i++) {
-      for (let j = i + 1; j < state.teams.length; j++) {
-        const home = (round % 2 === 0) ? state.teams[i].id : state.teams[j].id;
-        const away = (round % 2 === 0) ? state.teams[j].id : state.teams[i].id;
-        state.schedule.push({ home, away, played: false, homeScore: 0, awayScore: 0 });
-      }
+  // 試合日単位のカード配列を生成 (各日 6試合)
+  const gameDays = [];
+  function pushSeries(cPairs, pPairs, len, flip) {
+    for (let g = 0; g < len; g++) {
+      const matches = [];
+      cPairs.forEach(([a, b], idx) => {
+        const home = ((idx + flip) % 2 === 0) ? a : b;
+        const away = home === a ? b : a;
+        matches.push({ home, away, played: false, hs: 0, as: 0, inter: false });
+      });
+      pPairs.forEach(([a, b], idx) => {
+        const home = ((idx + flip) % 2 === 0) ? a : b;
+        const away = home === a ? b : a;
+        matches.push({ home, away, played: false, hs: 0, as: 0, inter: false });
+      });
+      gameDays.push(matches);
     }
   }
 
+  // 前半リーグ戦: 4周 (4 * 15 = 60試合)
+  for (let cyc = 0; cyc < 4; cyc++) {
+    for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 3, cyc);
+  }
+  // セ・パ交流戦: 6ラウンド x 3連戦 = 18試合
+  for (let r = 0; r < 6; r++) {
+    for (let g = 0; g < 3; g++) {
+      const matches = [];
+      for (let i = 0; i < 6; i++) {
+        const cTeam = cIds[i], pTeam = pIds[(i + r) % 6];
+        const home = (r % 2 === 0) ? cTeam : pTeam;
+        const away = home === cTeam ? pTeam : cTeam;
+        matches.push({ home, away, played: false, hs: 0, as: 0, inter: true });
+      }
+      gameDays.push(matches);
+    }
+  }
+  // 後半リーグ戦: 4周 (60試合) + 端数1周 (5試合) = 65試合 -> 合計 143試合！
+  for (let cyc = 4; cyc < 8; cyc++) {
+    for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 3, cyc);
+  }
+  for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 1, 8);
+
+  // カレンダー日付 (3月27日(金)開幕、月曜は移動日) に配置
+  const calendar = [];
+  const start = new Date(2026, 2, 27); // 2026-03-27 (Fri)
+  const wdays = ['日','月','火','水','木','金','土'];
+  let curDate = new Date(start);
+  let gIdx = 0;
+
+  while (gIdx < gameDays.length) {
+    const dow = curDate.getDay();
+    const label = `${curDate.getMonth()+1}月${curDate.getDate()}日(${wdays[dow]})`;
+    if (dow === 1) { // 月曜は移動日
+      calendar.push({ dateLabel: label, isOffDay: true, matches: [] });
+    } else {
+      calendar.push({ dateLabel: label, isOffDay: false, matches: gameDays[gIdx++] });
+    }
+    curDate.setDate(curDate.getDate() + 1);
+  }
+  return calendar;
+}
+
+// ============================================================
+// 4. ゲーム状態管理 & セットアップ
+// ============================================================
+let state = {
+  teams: [],
+  userTeamId: '',
+  calendar: [],
+  dayIdx: 0,
+  userLineupIds: [], // 1~9番打順
+  userSpIdx: 0,
+  recType: 'bat', recMode: 'basic', sortCol: 'avg', sortAsc: false,
+  ffTimer: null, ffRemaining: 0
+};
+
+function getTeam(id) { return state.teams.find(t => t.id === id); }
+
+function initSetup() {
+  const teams = build12Teams();
+  const renderList = (list) => list.map(t => {
+    const ace = t.players.find(p => p.isPitcher);
+    const slugger = t.players.filter(p => !p.isPitcher).sort((a,b) => b.pow - a.pow)[0];
+    return `
+      <div style="background:#0f172a; padding:10px 14px; border-radius:8px; border-left:5px solid ${t.color}; border-top:1px solid var(--border); border-right:1px solid var(--border); border-bottom:1px solid var(--border);">
+        <div class="flex between">
+          <strong>${t.name}</strong>
+          <button class="sm" onclick="startGame('${t.id}')">この球団で開始</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">
+          主砲: ${slugger.name}(パ${slugger.pow}) ｜ 先発軸: ${ace.name}(${ace.vel}km) ｜ 資金: ${fmtP(t.funds)}
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('setup-central').innerHTML = renderList(teams.filter(t => t.lg === 'C'));
+  document.getElementById('setup-pacific').innerHTML = renderList(teams.filter(t => t.lg === 'P'));
+}
+
+function startGame(teamId) {
+  state.teams = build12Teams();
+  state.userTeamId = teamId;
+  state.calendar = generate143Schedule(state.teams);
+  state.dayIdx = 0;
+
+  const myTeam = getTeam(teamId);
+  state.userLineupIds = myTeam.players.filter(p => !p.isPitcher).slice(0, 9).map(p => p.id);
+
+  // 能力画面の球団セレクト初期化
+  document.getElementById('roster-team-sel').innerHTML = state.teams.map(t =>
+    `<option value="${t.id}" ${t.id===teamId?'selected':''}>${t.name}</option>`
+  ).join('');
+
   document.getElementById('setup-screen').classList.add('hidden');
   document.getElementById('main-screen').classList.remove('hidden');
-  updateOfficeUI();
+  document.getElementById('news-log').innerHTML = `<div style="color:var(--gold);">⚾ 2026年ペナントレース開幕！（全143試合）</div>`;
+  switchTab('calendar');
 }
 
 function resetGame() {
-  if (confirm('現在のペナント進行状況を破棄してタイトルに戻りますか？')) {
+  stopFastForward();
+  if (confirm('タイトル画面に戻りますか？（現在のシーズン進行はリセットされます）')) {
     document.getElementById('main-screen').classList.add('hidden');
     document.getElementById('setup-screen').classList.remove('hidden');
   }
 }
 
-function getTeam(id) { return state.teams.find(t => t.id === id); }
+function addNews(html) {
+  const box = document.getElementById('news-log');
+  box.innerHTML = `<div>${html}</div>` + box.innerHTML;
+}
 
-// ==========================================
-// 4. 監督室・画面切替
-// ==========================================
 function switchTab(tab) {
-  ['office', 'match', 'records', 'roster'].forEach(t => {
+  stopFastForward();
+  ['calendar','skip','records','roster'].forEach(t => {
     document.getElementById(`tab-${t}`).classList.add('hidden');
-    const navBtn = document.getElementById(`nav-${t}`);
-    if (navBtn) navBtn.className = (t === tab) ? 'active' : 'sec';
+    const b = document.getElementById(`nav-${t}`);
+    if (b) b.className = (t === tab) ? 'active' : 'sec';
   });
   document.getElementById(`tab-${tab}`).classList.remove('hidden');
-
-  if (tab === 'office') updateOfficeUI();
+  updateHeader();
+  if (tab === 'calendar') renderCalendar();
   if (tab === 'records') renderRecords();
   if (tab === 'roster') renderRoster();
 }
 
-function updateOfficeUI() {
-  const userTeam = getTeam(state.userTeamId);
-  const myGamesPlayed = userTeam.wins + userTeam.losses + userTeam.draws;
-  document.getElementById('header-team-name').innerText = `⚾ ${userTeam.name}`;
-  document.getElementById('header-date').innerText = `シーズン消化：${myGamesPlayed} / 15 試合（リーグ全体 ${state.currentGameIdx}/${state.schedule.length}戦）`;
-
-  // 自球団以外の試合を裏で自動消化
-  while (state.currentGameIdx < state.schedule.length) {
-    const g = state.schedule[state.currentGameIdx];
-    if (g.home === state.userTeamId || g.away === state.userTeamId) break;
-    simulateInstantGame(g);
-    state.currentGameIdx++;
-  }
-
-  const nextDiv = document.getElementById('next-match-info');
-  const isEnd = state.currentGameIdx >= state.schedule.length;
-  document.getElementById('btn-play-fast').disabled = isEnd;
-  document.getElementById('btn-play-skip').disabled = isEnd;
-  document.getElementById('btn-skip-week').disabled = isEnd;
-
-  if (isEnd) {
-    nextDiv.innerHTML = `<span style="color: var(--gold); font-weight: bold;">🎉 全日程終了！「記録室」でタイトル獲得選手・セイバー指標を確認してください。</span>`;
-  } else {
-    const nextG = state.schedule[state.currentGameIdx];
-    const awayT = getTeam(nextG.away);
-    const homeT = getTeam(nextG.home);
-    nextDiv.innerHTML = `<strong>${awayT.name}</strong> (ビジター) 🆚 <strong>${homeT.name}</strong> (ホーム)`;
-  }
-
-  // 順位表更新
-  const sorted = [...state.teams].sort((a, b) => {
-    const pctA = a.wins / (a.wins + a.losses || 1);
-    const pctB = b.wins / (b.wins + b.losses || 1);
-    return pctB - pctA;
-  });
-  const top = sorted[0];
-  document.getElementById('standings-body').innerHTML = sorted.map((t, idx) => {
-    const g = t.wins + t.losses + t.draws;
-    const pct = (t.wins / (t.wins + t.losses || 1)).toFixed(3).replace(/^0/, '');
-    const gb = idx === 0 ? '-' : (((top.wins - t.wins) + (t.losses - top.losses)) / 2).toFixed(1);
-    const highlight = t.id === state.userTeamId ? 'style="background: rgba(250, 204, 21, 0.14); font-weight: bold;"' : '';
-    return `<tr ${highlight}><td>${idx + 1}</td><td>${t.name}</td><td>${g}</td><td>${t.wins}</td><td>${t.losses}</td><td>${t.draws}</td><td>${pct}</td><td>${gb}</td></tr>`;
-  }).join('');
+function updateHeader() {
+  const t = getTeam(state.userTeamId);
+  const gPlayed = t.w + t.l + t.d;
+  const day = state.calendar[Math.min(state.dayIdx, state.calendar.length - 1)];
+  document.getElementById('hdr-team').innerHTML = `<span class="t-badge" style="background:${t.color};">${t.abbr}</span> ${t.name}（${t.w}勝${t.l}敗${t.d}分）`;
+  document.getElementById('hdr-date').innerText = state.dayIdx >= state.calendar.length
+    ? `全日程終了 (${gPlayed}/143試合)` : `${day.dateLabel} ｜ ${gPlayed}/143試合`;
+  document.getElementById('hdr-money').innerHTML = `💰 資金：<strong>${fmtP(t.funds)}</strong>`;
 }
 
-function skipMultipleGames(count) {
-  for (let i = 0; i < count; i++) {
-    if (state.currentGameIdx >= state.schedule.length) break;
-    const g = state.schedule[state.currentGameIdx];
-    simulateInstantGame(g);
-    state.currentGameIdx++;
-    while (state.currentGameIdx < state.schedule.length) {
-      const nextG = state.schedule[state.currentGameIdx];
-      if (nextG.home === state.userTeamId || nextG.away === state.userTeamId) break;
-      simulateInstantGame(nextG);
-      state.currentGameIdx++;
-    }
-  }
-  updateOfficeUI();
+// ============================================================
+// 5. 逐球シミュレーションエンジン (プロスピ式独立球種・厳格疲労度)
+// ============================================================
+function pickAutoSP(team) {
+  const sps = team.players.filter(p => p.isPitcher && p.role === 'SP');
+  // スタミナ回復率が最も高い先発を自動起用
+  return [...sps].sort((a, b) => (b.curStam / b.stam) - (a.curStam / a.stam))[0] || team.players.find(p => p.isPitcher);
 }
 
-// ==========================================
-// 5. 試合シミュレーションエンジン (弾道〜捕球・変化球反映)
-// ==========================================
-let matchCtx = null;
-let simTimer = null;
-let simSpeed = 110;
+function simulateFullGame(matchItem, customUserOrder = null, customUserSPId = null) {
+  const homeT = getTeam(matchItem.home);
+  const awayT = getTeam(matchItem.away);
+  const useDH = (homeT.lg === 'P'); // パ主催・パ本拠地交流戦はDH制
 
-function createMatchContext(scheduleItem) {
-  const awayTeam = getTeam(scheduleItem.away);
-  const homeTeam = getTeam(scheduleItem.home);
-
-  const setupSide = (team) => {
-    const batters = team.players.filter(p => !p.isPitcher && p.squad === 1);
-    const sps = team.players.filter(p => p.isPitcher && p.squad === 1 && p.role === 'SP');
-    const rps = team.players.filter(p => p.isPitcher && p.squad === 1 && p.role !== 'SP');
-    const allP = team.players.filter(p => p.isPitcher && p.squad === 1);
-
-    const spPool = sps.length > 0 ? sps : allP;
-    const sp = spPool[(team.wins + team.losses + team.draws) % spPool.length];
-    const rp = rps.find(p => p.role === 'RP') || allP[allP.length - 1];
-    const cp = rps.find(p => p.role === 'CP') || rp;
-
-    [sp, rp, cp].forEach(p => { if (p) p.curStam = p.stam; });
-
-    // チーム平均守備力・肩力・捕球力を算出
-    const avgFld = batters.reduce((s, p) => s + p.fld, 0) / (batters.length || 1);
-    const avgArm = batters.reduce((s, p) => s + p.arm, 0) / (batters.length || 1);
-    const avgCat = batters.reduce((s, p) => s + p.cat, 0) / (batters.length || 1);
-
-    return { team, batters, sp, rp, cp, curPitcher: sp, batIdx: 0, avgFld, avgArm, avgCat };
-  };
-
-  return {
-    scheduleItem,
-    away: setupSide(awayTeam),
-    home: setupSide(homeTeam),
-    inning: 1,
-    isBottom: false,
-    outs: 0,
-    bases: [null, null, null],
-    scores: { away: Array(9).fill(0), home: Array(9).fill(0) },
-    hits: { away: 0, home: 0 },
-    errors: { away: 0, home: 0 },
-    isOver: false
-  };
-}
-
-function getPitchTotalLevel(pitcher) {
-  return pitcher.pitches.reduce((sum, str) => {
-    const lv = parseInt(str.replace(/[^0-9]/g, '')) || 3;
-    return sum + lv;
-  }, 0);
-}
-
-function stepSingleAtBat(ctx) {
-  if (ctx.isOver) return null;
-
-  const off = ctx.isBottom ? ctx.home : ctx.away;
-  const def = ctx.isBottom ? ctx.away : ctx.home;
-  const batter = off.batters[off.batIdx % off.batters.length];
-  const pitcher = def.curPitcher;
-
-  // 投手交代判定（スタミナ低下 または 8回中継ぎ・9回抑え）
-  if (pitcher === def.sp && (pitcher.curStam < 25 || ctx.inning === 8)) {
-    const nextP = (ctx.inning >= 9 && def.cp !== pitcher) ? def.cp : def.rp;
-    if (nextP && nextP !== pitcher) {
-      def.curPitcher = nextP;
-      nextP.stats.pg++;
-      return { type: 'sub', text: `🔄 ${def.team.name} 投手交代：${pitcher.name} ➔ ${nextP.name}` };
-    }
-  } else if (pitcher === def.rp && ctx.inning >= 9 && def.cp && def.cp !== pitcher) {
-    def.curPitcher = def.cp;
-    def.cp.stats.pg++;
-    return { type: 'sub', text: `🔄 ${def.team.name} 守護神登板：${pitcher.name} ➔ ${def.cp.name}` };
-  }
-
-  const runnersOn = ctx.bases.filter(b => b !== null).length;
-  const risp = (ctx.bases[1] !== null || ctx.bases[2] !== null);
-
-  let bCon = batter.con;
-  let bPow = batter.pow;
-  let pCtrl = pitcher.ctrl;
-  let pVel = pitcher.vel;
-  let pitchLv = getPitchTotalLevel(pitcher);
-  let triggeredAbs = [];
-
-  // 特殊能力判定
-  if (risp && batter.abs.includes('CHANCE_A')) { bCon += 15; bPow += 10; triggeredAbs.push('チャンスA'); }
-  if (risp && batter.abs.includes('CHANCE_B')) { bCon += 8; bPow += 5; triggeredAbs.push('チャンスB'); }
-  if (risp && batter.abs.includes('CHANCE_F')) { bCon -= 12; triggeredAbs.push('チャンスF'); }
-  if (batter.abs.includes('AVE_HITTER')) { bCon += 12; triggeredAbs.push('アベレージヒッター'); }
-  if (batter.abs.includes('HIT_MAKER')) { bCon += 18; triggeredAbs.push('安打製造機'); }
-  if (batter.abs.includes('POWER_HITTER')) { bPow += 14; triggeredAbs.push('パワーヒッター'); }
-  if (batter.abs.includes('ARCHIST')) { bPow += 20; triggeredAbs.push('アーチスト'); }
-  if (batter.abs.includes('CLUTCH_HIT')) { bPow += 8; bCon += 5; triggeredAbs.push('広角打法'); }
-  if (batter.abs.includes('PULL_HIT')) { bPow += 10; triggeredAbs.push('プルヒッター'); }
-  if (batter.abs.includes('INTIMIDATOR')) { pCtrl -= 12; bPow += 8; triggeredAbs.push('威圧感'); }
-
-  if (runnersOn > 0 && pitcher.abs.includes('PINCH_A')) { pCtrl += 12; pitchLv += 2; triggeredAbs.push('対ピンチA'); }
-  if (runnersOn > 0 && pitcher.abs.includes('PINCH_B')) { pCtrl += 6; triggeredAbs.push('対ピンチB'); }
-  if (pitcher.abs.includes('DOCTOR_K')) { triggeredAbs.push('奪三振'); }
-  if (pitcher.abs.includes('NOBI_A')) { pVel += 4; triggeredAbs.push('ノビA'); }
-  if (pitcher.abs.includes('HEAVY_BALL')) { bPow -= 10; triggeredAbs.push('重い球'); }
-
-  // スタミナ消耗
-  if (pitcher.curStam < 40) pCtrl -= (40 - pitcher.curStam) * 0.5;
-  pitcher.curStam = Math.max(0, pitcher.curStam - (3 + Math.random() * 2));
-
-  // 弾道・変化球・守備力を組み込んだ確率計算
-  const pitcherPower = (pVel - 140) * 0.0035 + (pCtrl - 65) * 0.0018 + (pitchLv - 7) * 0.006;
-  const defenseFactor = (def.avgFld - 75) * 0.0012;
-  const trajMultiplier = [0, 0.55, 0.85, 1.15, 1.40][batter.traj] || 1.0;
-
-  let probBB = Math.max(0.03, 0.085 - (pCtrl - 70) * 0.0015 + (batter.abs.includes('INTIMIDATOR') ? 0.03 : 0));
-  let probSO = Math.max(0.08, 0.18 + pitcherPower - (bCon - 70) * 0.002 + (pitcher.abs.includes('DOCTOR_K') ? 0.06 : 0));
-  let probHR = Math.max(0.004, ((bPow / 100) * 0.068 * trajMultiplier) - pitcherPower * 0.25);
-  let probHit = Math.max(0.11, ((bCon / 100) * 0.31) - pitcherPower * 0.45 - defenseFactor);
-
-  const roll = Math.random();
-  let outcome = '';
-  let logClass = 'log-out';
-  let runsScored = 0;
-
-  batter.stats.pa++;
-  off.batIdx++;
-
-  if (roll < probBB) {
-    outcome = `${batter.name} 四球を選んで出塁`;
-    batter.stats.bb++;
-    pitcher.stats.pbb++;
-    runsScored = advanceRunnersWalk(ctx, batter);
-    logClass = 'log-hit';
-  } else if (roll < probBB + probSO) {
-    outcome = `${batter.name} 空振り三振！`;
-    batter.stats.ab++; batter.stats.so++;
-    pitcher.stats.pso++; pitcher.stats.outs++;
-    ctx.outs++;
-  } else if (roll < probBB + probSO + probHR) {
-    runsScored = 1 + runnersOn;
-    outcome = `💥 ${batter.name} ${runsScored === 4 ? '満塁' : runsScored > 1 ? runsScored + 'ラン' : 'ソロ'}ホームラン！！`;
-    batter.stats.ab++; batter.stats.h++; batter.stats.hr++; batter.stats.rbi += runsScored; batter.stats.r++;
-    ctx.bases.forEach(b => { if (b) b.stats.r++; });
-    ctx.bases = [null, null, null];
-    pitcher.stats.ph++; pitcher.stats.phr++; pitcher.stats.pr += runsScored; pitcher.stats.per += runsScored;
-    ctx.isBottom ? ctx.hits.home++ : ctx.hits.away++;
-    logClass = 'log-hr';
-  } else if (roll < probBB + probSO + probHR + probHit) {
-    const hitRoll = Math.random();
-    let basesAdv = 1;
-    let hitType = 'ヒット';
-    if (hitRoll < 0.04 && batter.spd >= 78) { basesAdv = 3; hitType = 'スリーベースヒット'; batter.stats.b3++; }
-    else if (hitRoll < 0.24 && batter.traj >= 2) { basesAdv = 2; hitType = 'ツーベースヒット'; batter.stats.b2++; }
-
-    outcome = `🔥 ${batter.name} ${hitType}！`;
-    batter.stats.ab++; batter.stats.h++;
-    pitcher.stats.ph++;
-    ctx.isBottom ? ctx.hits.home++ : ctx.hits.away++;
-    runsScored = advanceRunnersHit(ctx, batter, basesAdv, def.avgArm);
-    batter.stats.rbi += runsScored;
-    pitcher.stats.pr += runsScored; pitcher.stats.per += runsScored;
-    logClass = 'log-hit';
-  } else {
-    // 捕球力によるエラー判定
-    const errProb = Math.max(0.002, (85 - def.avgCat) * 0.0008);
-    if (Math.random() < errProb) {
-      const fielder = def.batters[Math.floor(Math.random() * def.batters.length)];
-      fielder.stats.e++;
-      ctx.isBottom ? ctx.errors.away++ : ctx.errors.home++;
-      batter.stats.ab++;
-      runsScored = advanceRunnersHit(ctx, batter, 1, def.avgArm);
-      pitcher.stats.pr += runsScored; // エラーによる失点は自責点(per)に加算しない
-      outcome = `⚠️ ${fielder.name}のエラーにより${batter.name}が出塁！`;
-      logClass = 'log-err';
+  function prepareSide(team) {
+    let batters;
+    if (customUserOrder && team.id === state.userTeamId) {
+      batters = customUserOrder.map(id => team.players.find(p => p.id === id)).filter(Boolean);
     } else {
-      batter.stats.ab++;
-      const dpProb = 0.24 + (def.avgFld - 75) * 0.003 - (batter.spd - 70) * 0.002;
-      if (ctx.outs < 2 && ctx.bases[0] !== null && batter.traj <= 2 && Math.random() < dpProb) {
-        outcome = `${batter.name} 併殺打（ゲッツー）！`;
-        ctx.bases[0] = null;
-        ctx.outs += 2;
-        batter.stats.gdp++;
-        pitcher.stats.outs += 2;
+      batters = team.players.filter(p => !p.isPitcher).slice(0, 9);
+    }
+    let sp;
+    if (customUserSPId && team.id === state.userTeamId) {
+      sp = team.players.find(p => p.id === customUserSPId);
+    } else {
+      sp = pickAutoSP(team);
+    }
+    const rps = team.players.filter(p => p.isPitcher && p.role === 'RP').sort((a,b) => b.curStam - a.curStam);
+    const cp = team.players.filter(p => p.isPitcher && p.role === 'CP').sort((a,b) => b.curStam - a.curStam)[0] || rps[0];
+
+    const lineup = useDH ? batters.slice(0, 9) : [...batters.slice(0, 8), sp];
+    const avgFld = batters.slice(0,8).reduce((s,p) => s + p.fld, 0) / 8;
+    const avgArm = batters.slice(0,8).reduce((s,p) => s + p.arm, 0) / 8;
+    const avgCat = batters.slice(0,8).reduce((s,p) => s + p.cat, 0) / 8;
+
+    // 試合別 Box Score 集計
+    const batBox = new Map();
+    lineup.forEach(p => batBox.set(p.id, { p, ab:0, h:0, hr:0, rbi:0, bb:0, so:0 }));
+    const pitBox = new Map();
+    const regPit = (p) => {
+      if (!pitBox.has(p.id)) pitBox.set(p.id, { p, outs:0, pitches:0, h:0, hr:0, so:0, bb:0, r:0, er:0 });
+    };
+    regPit(sp);
+
+    return { team, lineup, sp, rps, cp, curP: sp, rpIdx: 0, batIdx: 0, avgFld, avgArm, avgCat, batBox, pitBox, regPit, hits:0, errs:0 };
+  }
+
+  const away = prepareSide(awayT);
+  const home = prepareSide(homeT);
+  const scoresA = [], scoresH = [];
+  const hrLogs = [];
+  let isOver = false;
+
+  // プロスピ式：カウントに応じた単一球種選択
+  function selectPitch(pitcher, balls, strikes) {
+    const weights = pitcher.pitches.map(pt => {
+      let w = pt.use;
+      if (strikes === 2 && pt.lv >= 4) w *= 1.45; // 追い込んだら決め球の変化球増
+      if (balls >= 3 && pt.lv <= 2) w *= 1.5;     // ボール先行はストレート系でストライク狙い
+      return w;
+    });
+    const total = weights.reduce((a,b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < pitcher.pitches.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return pitcher.pitches[i];
+    }
+    return pitcher.pitches[0];
+  }
+
+  // 逐球1打席シミュレーション
+  function simAtBat(off, def, bases, outs, inning) {
+    const batter = off.lineup[off.batIdx % off.lineup.length];
+    if (!off.batBox.has(batter.id)) off.batBox.set(batter.id, { p:batter, ab:0, h:0, hr:0, rbi:0, bb:0, so:0 });
+    const bBox = off.batBox.get(batter.id);
+    const pitcher = def.curP;
+    const pBox = def.pitBox.get(pitcher.id);
+
+    const runnersOn = bases.filter(Boolean).length;
+    const risp = Boolean(bases[1] || bases[2]);
+
+    // 特殊能力による基礎補正
+    let bCon = batter.con, bPow = batter.pow, bDisc = batter.disc;
+    if (risp && batter.abs.includes('CH_A')) { bCon += 10; bPow += 8; }
+    if (risp && batter.abs.includes('CH_B')) { bCon += 5; bPow += 4; }
+    if (batter.abs.includes('AVEH')) bCon += 8;
+    if (batter.abs.includes('HITM')) bCon += 12;
+    if (batter.abs.includes('POWH')) bPow += 9;
+    if (batter.abs.includes('ARCH')) bPow += 14;
+    if (batter.abs.includes('EYE')) bDisc += 12;
+    if (batter.abs.includes('SO_R')) bCon -= 6;
+
+    let pPowBonus = 0, pCtrlBonus = 0;
+    if (runnersOn > 0 && pitcher.abs.includes('PIN_A')) { pPowBonus += 6; pCtrlBonus += 7; }
+    if (pitcher.abs.includes('NOBI')) pPowBonus += 4;
+    if (pitcher.abs.includes('CTRL')) pCtrlBonus += 7;
+    if (batter.abs.includes('INTM')) pCtrlBonus -= 7;
+
+    // 厳格疲労ペナルティ（残スタミナ比率が下がると球威・制球・球速が急落）
+    const stamRatio = pitcher.curStam / pitcher.stam;
+    let fatPowPen = 0, fatCtrlPen = 0;
+    if (stamRatio < 0.35) {
+      const deficit = (0.35 - stamRatio) / 0.35; // 0〜1
+      fatPowPen = 18 * deficit;
+      fatCtrlPen = 24 * deficit;
+    }
+
+    let balls = 0, strikes = 0;
+    let atBatDone = false;
+    let runs = 0, newOuts = 0;
+
+    // 逐球ループ
+    while (!atBatDone) {
+      const pitch = selectPitch(pitcher, balls, strikes);
+      pitcher.stats.pitches++;
+      pBox.pitches++;
+      // 1球ごとにスタミナ消耗（先発100球で約75〜80消耗）
+      const cost = pitcher.abs.includes('IRON') ? 0.68 : 0.78;
+      pitcher.curStam = Math.max(0, pitcher.curStam - cost);
+
+      // 当該球種の独立ステータス
+      const effCtrl = Math.max(15, (pitch.ctrl * 0.6 + pitcher.ctrl * 0.4) + pCtrlBonus - fatCtrlPen);
+      const effPow  = Math.max(20, pitch.pow + pPowBonus - fatPowPen + (pitcher.vel - 148) * 0.4);
+      const effLv   = pitch.lv;
+
+      // 1. 投球ゾーン判定 (NPB平均ストライク率 62~65%)
+      const zoneProb = Math.min(0.74, Math.max(0.45, 0.54 + (effCtrl - 65) * 0.0032 + (balls >= 3 ? 0.08 : 0) - (strikes === 2 ? 0.06 : 0)));
+      const inZone = Math.random() < zoneProb;
+
+      // 2. 死球判定 (極小確率)
+      if (!inZone && Math.random() < Math.max(0.002, (80 - effCtrl) * 0.00018)) {
+        batter.stats.pa++; batter.stats.hbp++;
+        pitcher.stats.phbp++;
+        runs = pushWalk(bases, batter);
+        atBatDone = true;
+        break;
+      }
+
+      // 3. スイング判定 (選球眼 vs 変化量)
+      const swingProb = inZone
+        ? Math.min(0.88, Math.max(0.50, 0.68 + (strikes * 0.07) - (balls === 3 ? 0.14 : 0)))
+        : Math.min(0.52, Math.max(0.14, 0.30 + (effLv - 3) * 0.025 - (bDisc - 68) * 0.0035 + (strikes === 2 ? 0.06 : 0)));
+      const swung = Math.random() < swingProb;
+
+      if (!swung) {
+        if (inZone) {
+          strikes++;
+          if (strikes >= 3) {
+            // 見逃し三振
+            batter.stats.pa++; batter.stats.ab++; batter.stats.so++;
+            bBox.ab++; bBox.so++;
+            pitcher.stats.pso++; pitcher.stats.outs++;
+            pBox.so++; pBox.outs++;
+            newOuts = 1; atBatDone = true;
+          }
+        } else {
+          balls++;
+          if (balls >= 4) {
+            // 四球
+            batter.stats.pa++; batter.stats.bb++; bBox.bb++;
+            pitcher.stats.pbb++; pBox.bb++;
+            runs = pushWalk(bases, batter);
+            atBatDone = true;
+          }
+        }
       } else {
-        const isFly = batter.traj >= 3 ? Math.random() < 0.65 : Math.random() < 0.4;
-        outcome = `${batter.name} ${isFly ? '外野フライ' : '内野ゴロ'}でアウト`;
-        ctx.outs++;
-        pitcher.stats.outs++;
-        if (isFly && ctx.outs < 3 && ctx.bases[2] !== null && Math.random() < 0.45) {
-          ctx.bases[2].stats.r++;
-          ctx.bases[2] = null;
-          runsScored = 1;
-          batter.stats.ab--; batter.stats.sf++; batter.stats.rbi++;
-          pitcher.stats.pr++; pitcher.stats.per++;
-          outcome = `${batter.name} 犠牲フライ！三塁走者が生還`;
-          logClass = 'log-hit';
+        // 4. コンタクト vs 空振り (ミート vs 単一球種の球威)
+        const kBonus = (strikes === 2 && (pitcher.abs.includes('DORK') ? 0.05 : pitcher.abs.includes('K_UP') ? 0.025 : 0)) || 0;
+        const baseWhiff = inZone ? 0.13 : 0.42;
+        const whiffProb = Math.min(0.75, Math.max(0.04, baseWhiff + (effPow - bCon) * 0.0032 + kBonus));
+
+        if (Math.random() < whiffProb) {
+          strikes++;
+          if (strikes >= 3) {
+            batter.stats.pa++; batter.stats.ab++; batter.stats.so++;
+            bBox.ab++; bBox.so++;
+            pitcher.stats.pso++; pitcher.stats.outs++;
+            pBox.so++; pBox.outs++;
+            newOuts = 1; atBatDone = true;
+          }
+        } else {
+          // コンタクト成功 -> ファウル vs インプレー (ファウル率約40%)
+          if (Math.random() < 0.41) {
+            if (strikes < 2) strikes++;
+          } else {
+            // 5. インプレー結果 (本塁打 / 安打 / エラー / アウト)
+            batter.stats.pa++; batter.stats.ab++; bBox.ab++;
+            const trajMod = [0, 0.35, 0.72, 1.12, 1.48][batter.traj] || 1.0;
+            const hvyPen = pitcher.abs.includes('HVY') ? 0.78 : 1.0;
+            const hrProb = Math.min(0.16, Math.max(0.002, ((bPow / 100) ** 2.2) * 0.078 * trajMod * hvyPen * (1 - (effPow - 75) * 0.005)));
+
+            // BABIP (平均 .290 前後、守備力・ミート・走力で補正)
+            const babip = Math.min(0.39, Math.max(0.21, 0.288 + (bCon - 70) * 0.0018 + (batter.spd - 70) * 0.0008 - (def.avgFld - 75) * 0.0022 - (effPow - 78) * 0.0012));
+
+            const rInPlay = Math.random();
+            if (rInPlay < hrProb) {
+              // 本塁打
+              runs = 1 + runnersOn;
+              batter.stats.h++; batter.stats.hr++; batter.stats.rbi += runs; batter.stats.r++;
+              bBox.h++; bBox.hr++; bBox.rbi += runs;
+              bases.forEach(b => { if (b) b.stats.r++; });
+              bases[0] = bases[1] = bases[2] = null;
+              pitcher.stats.ph++; pitcher.stats.phr++; pitcher.stats.pr += runs; pitcher.stats.per += runs;
+              pBox.h++; pBox.hr++; pBox.r += runs; pBox.er += runs;
+              off.hits++;
+              hrLogs.push(`${batter.name}(${off.team.abbr}) ${inning}回${runs>1?runs+'ラン':'ソロ'}`);
+            } else if (rInPlay < hrProb + babip) {
+              // 安打 (1B/2B/3B)
+              const xbhRoll = Math.random();
+              let adv = 1;
+              if (xbhRoll < 0.032 && batter.spd >= 76) { adv = 3; batter.stats.b3++; }
+              else if (xbhRoll < 0.21 + (bPow - 65) * 0.002 && batter.traj >= 2) { adv = 2; batter.stats.b2++; }
+              batter.stats.h++; bBox.h++;
+              pitcher.stats.ph++; pBox.h++;
+              off.hits++;
+              runs = pushHit(bases, batter, adv, def.avgArm);
+              batter.stats.rbi += runs; bBox.rbi += runs;
+              pitcher.stats.pr += runs; pitcher.stats.per += runs;
+              pBox.r += runs; pBox.er += runs;
+            } else {
+              // エラー判定 (捕球力依存)
+              const errProb = Math.max(0.004, (86 - def.avgCat) * 0.0009);
+              if (Math.random() < errProb) {
+                const fldP = def.lineup[Math.floor(Math.random() * 8)];
+                fldP.stats.e++;
+                def.errs++;
+                runs = pushHit(bases, batter, 1, def.avgArm);
+                pitcher.stats.pr += runs; pBox.r += runs; // 非自責
+              } else {
+                // アウト (併殺・犠飛判定)
+                const isFly = batter.traj >= 3 ? Math.random() < 0.62 : Math.random() < 0.42;
+                if (!isFly && outs < 2 && bases[0] && Math.random() < (0.24 + (def.avgFld - 75) * 0.002 - (batter.spd - 70) * 0.002)) {
+                  bases[0] = null;
+                  newOuts = 2;
+                  batter.stats.gdp++;
+                  pitcher.stats.outs += 2; pBox.outs += 2;
+                } else {
+                  newOuts = 1;
+                  pitcher.stats.outs++; pBox.outs++;
+                  if (isFly && outs < 2 && bases[2] && Math.random() < 0.48) {
+                    bases[2].stats.r++; bases[2] = null;
+                    runs = 1;
+                    batter.stats.ab--; bBox.ab--; batter.stats.sf++; batter.stats.rbi++; bBox.rbi++;
+                    pitcher.stats.pr++; pitcher.stats.per++; pBox.r++; pBox.er++;
+                  }
+                }
+              }
+            }
+            atBatDone = true;
+          }
         }
       }
     }
+
+    off.batIdx++;
+    return { runs, newOuts };
   }
 
-  if (runsScored > 0) {
-    const innIdx = ctx.inning - 1;
-    if (ctx.isBottom) ctx.scores.home[innIdx] += runsScored;
-    else ctx.scores.away[innIdx] += runsScored;
+  function pushWalk(bases, batter) {
+    let r = 0;
+    if (bases[0] && bases[1] && bases[2]) { bases[2].stats.r++; r++; }
+    if (bases[0] && bases[1]) bases[2] = bases[1];
+    if (bases[0]) bases[1] = bases[0];
+    bases[0] = batter;
+    return r;
   }
-
-  const totalAway = ctx.scores.away.reduce((a, b) => a + b, 0);
-  const totalHome = ctx.scores.home.reduce((a, b) => a + b, 0);
-  if (ctx.inning >= 9 && ctx.isBottom && totalHome > totalAway) {
-    finalizeMatch(ctx);
-    return { type: 'play', text: outcome + ' 【サヨナラ勝ち！！】', logClass, batter, pitcher, triggeredAbs };
-  }
-
-  let inningMsg = '';
-  if (ctx.outs >= 3) {
-    ctx.outs = 0;
-    ctx.bases = [null, null, null];
-    if (!ctx.isBottom) {
-      if (ctx.inning >= 9 && totalHome > totalAway) {
-        finalizeMatch(ctx);
-        return { type: 'play', text: outcome + ' 【試合終了】', logClass, batter, pitcher, triggeredAbs };
+  function pushHit(bases, batter, adv, defArm) {
+    let r = 0;
+    for (let i = 2; i >= 0; i--) {
+      if (bases[i]) {
+        const extra = (adv === 1 && (bases[i].spd - defArm) > 12 && Math.random() < 0.38) ? 1 : 0;
+        const d = i + adv + extra;
+        if (d >= 3) { bases[i].stats.r++; r++; } else bases[d] = bases[i];
+        bases[i] = null;
       }
-      ctx.isBottom = true;
-      inningMsg = `--- ${ctx.inning}回裏 ${ctx.home.team.name}の攻撃 ---`;
+    }
+    bases[adv - 1] = batter;
+    return r;
+  }
+
+  // 継投チェック
+  function checkPitchingChange(def, inning, scoreDiff) {
+    const p = def.curP;
+    const pBox = def.pitBox.get(p.id);
+    // 先発降板条件: 残スタミナ22%以下 or 105球以上 or 7回以降で接戦
+    if (p === def.sp && (p.curStam / p.stam < 0.22 || pBox.pitches >= 105 || (inning >= 8 && pBox.pitches >= 85))) {
+      const next = (inning >= 9 && scoreDiff > 0 && scoreDiff <= 3 && def.cp) ? def.cp : def.rps[def.rpIdx % def.rps.length];
+      if (next && next !== p) {
+        def.curP = next; def.rpIdx++; def.regPit(next);
+        if (!useDH) def.lineup[8] = next;
+      }
+    } else if (p !== def.sp && inning >= 9 && scoreDiff > 0 && scoreDiff <= 3 && def.cp && p !== def.cp) {
+      def.curP = def.cp; def.regPit(def.cp);
+      if (!useDH) def.lineup[8] = def.cp;
+    } else if (p !== def.sp && pBox.pitches >= 28) {
+      const next = def.rps[def.rpIdx % def.rps.length];
+      if (next && next !== p) {
+        def.curP = next; def.rpIdx++; def.regPit(next);
+        if (!useDH) def.lineup[8] = next;
+      }
+    }
+  }
+
+  // イニング進行 (延長12回制)
+  let totalA = 0, totalH = 0;
+  for (let inn = 1; inn <= 12; inn++) {
+    // 表 (ビジター攻撃)
+    checkPitchingChange(home, inn, totalH - totalA);
+    let outs = 0, bases = [null, null, null], rTop = 0;
+    while (outs < 3) {
+      const res = simAtBat(away, home, bases, outs, inn);
+      rTop += res.runs; outs += res.newOuts;
+      if (outs < 3) checkPitchingChange(home, inn, totalH - (totalA + rTop));
+    }
+    scoresA.push(rTop); totalA += rTop;
+
+    // 9回裏以降すでにホームリードなら試合終了
+    if (inn >= 9 && totalH > totalA) {
+      scoresH.push('X');
+      break;
+    }
+
+    // 裏 (ホーム攻撃)
+    checkPitchingChange(away, inn, totalA - totalH);
+    outs = 0; bases = [null, null, null]; let rBot = 0;
+    while (outs < 3) {
+      const res = simAtBat(home, away, bases, outs, inn);
+      rBot += res.runs; outs += res.newOuts;
+      if (inn >= 9 && totalH + rBot > totalA) break; // サヨナラ
+      if (outs < 3) checkPitchingChange(away, inn, totalA - (totalH + rBot));
+    }
+    scoresH.push(rBot); totalH += rBot;
+
+    if (inn >= 9 && totalA !== totalH) break;
+  }
+
+  // 試合終了・公式記録確定
+  matchItem.played = true;
+  matchItem.as = totalA; matchItem.hs = totalH;
+
+  away.batBox.forEach(v => v.p.stats.g++);
+  home.batBox.forEach(v => v.p.stats.g++);
+  away.pitBox.forEach((v, id) => { v.p.stats.pg++; if (v.p === away.sp) v.p.stats.gs++; });
+  home.pitBox.forEach((v, id) => { v.p.stats.pg++; if (v.p === home.sp) v.p.stats.gs++; });
+
+  let winP = null, loseP = null, saveP = null;
+  if (totalA > totalH) {
+    awayT.w++; homeT.l++;
+    winP = away.sp.stats.outs >= 15 ? away.sp : away.curP;
+    loseP = home.sp;
+    winP.stats.w++; loseP.stats.l++;
+    if (totalA - totalH <= 3 && away.curP !== winP) { saveP = away.curP; saveP.stats.sv++; }
+  } else if (totalH > totalA) {
+    homeT.w++; awayT.l++;
+    winP = home.sp.stats.outs >= 15 ? home.sp : home.curP;
+    loseP = away.sp;
+    winP.stats.w++; loseP.stats.l++;
+    if (totalH - totalA <= 3 && home.curP !== winP) { saveP = home.curP; saveP.stats.sv++; }
+  } else {
+    awayT.d++; homeT.d++;
+  }
+
+  // 主催球団にチケット収入(P)加算 (1試合 約800〜1,600P)
+  const winRate = homeT.w / (homeT.w + homeT.l || 1);
+  const gateP = Math.round(900 + winRate * 650 + (matchItem.inter ? 200 : 0));
+  homeT.funds += gateP;
+
+  return { away, home, scoresA, scoresH, totalA, totalH, winP, loseP, saveP, hrLogs, gateP, useDH };
+}
+
+// ============================================================
+// 6. 日程推進・疲労回復・随時成長衰退
+// ============================================================
+function dailyMaintenance() {
+  // 1. 全投手のスタミナ回復 (1日 +16 ➔ 100球消費約78を5日で完全回復)
+  state.teams.forEach(t => {
+    t.players.forEach(p => {
+      if (p.isPitcher) {
+        p.curStam = Math.min(p.stam, p.curStam + 16);
+      }
+    });
+  });
+
+  // 2. 14日ごとに随時成長・衰退イベント判定
+  if (state.dayIdx > 0 && state.dayIdx % 14 === 0) {
+    const dayLabel = state.calendar[Math.min(state.dayIdx, state.calendar.length - 1)].dateLabel;
+    state.teams.forEach(t => {
+      t.players.forEach(p => {
+        // 若手成長 (24歳以下)
+        if (p.age <= 24 && Math.random() < 0.14) {
+          if (p.isPitcher) {
+            if (Math.random() < 0.5) { p.ctrl = Math.min(99, p.ctrl + 1); }
+            else { p.pitches[0].pow = Math.min(99, p.pitches[0].pow + 1); }
+            if (t.id === state.userTeamId) addNews(`<span class="news-up">📈 [${dayLabel}] ${p.name}(${p.age}歳) が実戦を通じて成長！（投手能力UP）</span>`);
+          } else {
+            if (Math.random() < 0.5) p.con = Math.min(99, p.con + 1);
+            else p.pow = Math.min(99, p.pow + 1);
+            if (t.id === state.userTeamId) addNews(`<span class="news-up">📈 [${dayLabel}] ${p.name}(${p.age}歳) が成長中！（打撃能力UP）</span>`);
+          }
+        }
+        // ベテラン随時衰退 (33歳以上はシーズン中でも劣化発生)
+        if (p.age >= 33 && Math.random() < (0.06 + (p.age - 33) * 0.03)) {
+          if (p.isPitcher) {
+            p.vel = Math.max(132, p.vel - 1);
+            p.stam = Math.max(40, p.stam - 2);
+            if (t.id === state.userTeamId) addNews(`<span class="news-down">📉 [${dayLabel}] ${p.name}(${p.age}歳) に衰えの兆候…（球速・スタミナ低下）</span>`);
+          } else {
+            p.spd = Math.max(30, p.spd - 2);
+            p.fld = Math.max(35, p.fld - 1);
+            if (t.id === state.userTeamId) addNews(`<span class="news-down">📉 [${dayLabel}] ${p.name}(${p.age}歳) に衰えの兆候…（走力・守備力低下）</span>`);
+          }
+        }
+      });
+    });
+  }
+}
+
+function advanceOneDay(customOrder = null, customSpId = null) {
+  if (state.dayIdx >= state.calendar.length) return null;
+  const day = state.calendar[state.dayIdx];
+  let userBox = null;
+
+  if (!day.isOffDay) {
+    day.matches.forEach(m => {
+      const isUserMatch = (m.home === state.userTeamId || m.away === state.userTeamId);
+      const res = simulateFullGame(m, isUserMatch ? customOrder : null, isUserMatch ? customSpId : null);
+      if (isUserMatch) userBox = res;
+    });
+  }
+  dailyMaintenance();
+  state.dayIdx++;
+  return userBox;
+}
+
+// ============================================================
+// 7. 日程表 (早送り) UI
+// ============================================================
+function startFastForward(days) {
+  if (state.dayIdx >= state.calendar.length) return;
+  stopFastForward();
+  state.ffRemaining = days;
+  document.getElementById('btn-ff-stop').classList.remove('hidden');
+  document.getElementById('ff-status').innerText = '⏩ 日程を早送りしています...';
+
+  const stepMs = days > 30 ? 45 : 160;
+  state.ffTimer = setInterval(() => {
+    if (state.ffRemaining <= 0 || state.dayIdx >= state.calendar.length) {
+      stopFastForward();
+      if (state.dayIdx >= state.calendar.length) {
+        addNews(`<strong style="color:var(--gold);">🏆 143試合の全公式戦が終了しました！「記録室」で最終成績を確認してください。</strong>`);
+      }
+      renderCalendar();
+      updateHeader();
+      return;
+    }
+    advanceOneDay();
+    state.ffRemaining--;
+    renderCalendar();
+    updateHeader();
+  }, stepMs);
+}
+
+function stopFastForward() {
+  if (state.ffTimer) { clearInterval(state.ffTimer); state.ffTimer = null; }
+  document.getElementById('btn-ff-stop').classList.add('hidden');
+  document.getElementById('ff-status').innerText = '';
+}
+
+function renderCalendar() {
+  const isEnd = state.dayIdx >= state.calendar.length;
+  const todayDay = state.calendar[state.dayIdx];
+  const btnSkip = document.getElementById('btn-enter-skip');
+  btnSkip.disabled = isEnd || (todayDay && todayDay.isOffDay);
+  btnSkip.innerText = isEnd ? '全日程終了' : (todayDay.isOffDay ? '本日は移動日（1日進めてください）' : '⚾ 本日の試合へ（スキップ）');
+
+  // 3日分（昨日・今日・明日）を表示
+  const baseIdx = Math.max(0, Math.min(state.dayIdx - 1, state.calendar.length - 3));
+  const indices = [baseIdx, baseIdx + 1, baseIdx + 2].filter(i => i >= 0 && i < state.calendar.length);
+
+  document.getElementById('cal-strip').innerHTML = indices.map(idx => {
+    const d = state.calendar[idx];
+    const isToday = (idx === state.dayIdx);
+    const interTag = (!d.isOffDay && d.matches[0]?.inter) ? ' <span style="color:#fde047;font-size:11px;">[交流戦]</span>' : '';
+    let bodyHTML = '';
+    if (d.isOffDay) {
+      bodyHTML = `<div class="cal-offday">移動日</div>`;
     } else {
-      if (ctx.inning >= 9) {
-        finalizeMatch(ctx);
-        return { type: 'play', text: outcome + ' 【試合終了】', logClass, batter, pitcher, triggeredAbs };
-      }
-      ctx.inning++;
-      ctx.isBottom = false;
-      inningMsg = `--- ${ctx.inning}回表 ${ctx.away.team.name}の攻撃 ---`;
+      bodyHTML = `<div class="cal-games">` + d.matches.map(m => {
+        const hT = getTeam(m.home), aT = getTeam(m.away);
+        const isMe = (m.home === state.userTeamId || m.away === state.userTeamId);
+        return `
+          <div class="g-card ${isMe ? 'my-game' : ''}">
+            <div class="flex between" style="justify-content:center; gap:4px;">
+              <span class="t-badge" style="background:${aT.color};">${aT.abbr}</span>
+              <span style="color:var(--muted);font-size:10px;">vs</span>
+              <span class="t-badge" style="background:${hT.color};">${hT.abbr}</span>
+            </div>
+            ${m.played
+              ? `<div class="g-score">${m.as} - ${m.hs}</div>`
+              : `<div class="g-venue">${hT.park}</div>`}
+          </div>`;
+      }).join('') + `</div>`;
     }
+    return `
+      <div class="cal-day ${isToday ? 'today' : ''}">
+        <div class="cal-day-head">${d.dateLabel}${interTag}</div>
+        ${bodyHTML}
+      </div>`;
+  }).join('');
+
+  // 右側順位表更新
+  function renderLeagueSt(lg, elId) {
+    const list = state.teams.filter(t => t.lg === lg).sort((a,b) => (b.w/(b.w+b.l||1)) - (a.w/(a.w+a.l||1)));
+    const top = list[0];
+    document.getElementById(elId).innerHTML = list.map((t, i) => {
+      const gb = i === 0 ? '-' : (((top.w - t.w) + (t.l - top.l)) / 2).toFixed(1);
+      return `
+        <div class="st-row ${t.id===state.userTeamId?'me':''}">
+          <div><strong>${i+1}</strong> <span class="t-badge" style="background:${t.color};">${t.abbr}</span></div>
+          <div style="font-size:11px; color:var(--muted);">${t.w}勝${t.l}敗</div>
+          <strong style="min-width:26px;text-align:right;">${gb}</strong>
+        </div>`;
+    }).join('');
   }
-
-  return { type: 'play', text: outcome, logClass, inningMsg, batter, pitcher, triggeredAbs };
+  renderLeagueSt('C', 'st-central');
+  renderLeagueSt('P', 'st-pacific');
 }
 
-function advanceRunnersWalk(ctx, batter) {
-  let runs = 0;
-  if (ctx.bases[0] && ctx.bases[1] && ctx.bases[2]) { ctx.bases[2].stats.r++; runs++; }
-  if (ctx.bases[0] && ctx.bases[1]) ctx.bases[2] = ctx.bases[1];
-  if (ctx.bases[0]) ctx.bases[1] = ctx.bases[0];
-  ctx.bases[0] = batter;
-  return runs;
+// ============================================================
+// 8. 単場「スキップ」オーダー調整 & 詳細Box Score
+// ============================================================
+function openPreGameSkip() {
+  stopFastForward();
+  const day = state.calendar[state.dayIdx];
+  if (!day || day.isOffDay) return;
+  const m = day.matches.find(x => x.home === state.userTeamId || x.away === state.userTeamId);
+  if (!m) return;
+
+  switchTab('skip');
+  document.getElementById('skip-pregame').classList.remove('hidden');
+  document.getElementById('skip-boxscore').classList.add('hidden');
+
+  const hT = getTeam(m.home), aT = getTeam(m.away);
+  const useDH = (hT.lg === 'P');
+  document.getElementById('skip-match-title').innerText = `${day.dateLabel} ｜ ${aT.name} vs ${hT.name}`;
+  document.getElementById('skip-match-sub').innerText = `球場：${hT.park} ｜ ルール：${useDH ? 'DH制あり（1〜9番野手）' : 'DH制なし（9番は投手）'}`;
+
+  renderSkipLineupEditor(useDH);
+  renderSkipPitcherSelector();
 }
 
-// 走力 vs 守備側肩力による進塁判定
-function advanceRunnersHit(ctx, batter, basesAdv, defArm) {
-  let runs = 0;
-  for (let i = 2; i >= 0; i--) {
-    const runner = ctx.bases[i];
-    if (runner) {
-      let extra = 0;
-      if (basesAdv === 1 && (runner.spd - defArm) > 10 && Math.random() < 0.4) extra = 1;
-      const dest = i + basesAdv + extra;
-      if (dest >= 3) { runner.stats.r++; runs++; }
-      else { ctx.bases[dest] = runner; }
-      ctx.bases[i] = null;
-    }
+function renderSkipLineupEditor(useDH) {
+  const team = getTeam(state.userTeamId);
+  const allBatters = team.players.filter(p => !p.isPitcher);
+  const slots = useDH ? 9 : 8;
+
+  let html = `<table><thead><tr><th>打順</th><th>選手選択</th><th>弾道</th><th>ミート</th><th>パワー</th><th>走力</th><th>入替</th></tr></thead><tbody>`;
+  for (let i = 0; i < slots; i++) {
+    const curId = state.userLineupIds[i];
+    const p = team.players.find(x => x.id === curId) || allBatters[i];
+    const opts = allBatters.map(b => `<option value="${b.id}" ${b.id===p.id?'selected':''}>${b.name} (${b.pos})</option>`).join('');
+    html += `<tr>
+      <td><strong>${i+1}番</strong></td>
+      <td><select onchange="changeLineupSlot(${i}, this.value, ${useDH})">${opts}</select></td>
+      <td>${trajHTML(p.traj)}</td><td>${rHTML(p.con)}</td><td>${rHTML(p.pow)}</td><td>${rHTML(p.spd)}</td>
+      <td>
+        ${i > 0 ? `<button class="sec sm" onclick="swapOrder(${i},${i-1},${useDH})">↑</button>` : ''}
+        ${i < slots-1 ? `<button class="sec sm" onclick="swapOrder(${i},${i+1},${useDH})">↓</button>` : ''}
+      </td>
+    </tr>`;
   }
-  ctx.bases[basesAdv - 1] = batter;
-  return runs;
+  if (!useDH) html += `<tr><td><strong>9番</strong></td><td colspan="6" style="color:var(--muted);">先発投手（自動配置）</td></tr>`;
+  html += `</tbody></table>`;
+  document.getElementById('skip-lineup-editor').innerHTML = html;
 }
 
-function finalizeMatch(ctx) {
-  if (ctx.isOver) return;
-  ctx.isOver = true;
+function changeLineupSlot(idx, newId, useDH) {
+  const existIdx = state.userLineupIds.indexOf(newId);
+  if (existIdx !== -1) {
+    state.userLineupIds[existIdx] = state.userLineupIds[idx];
+  }
+  state.userLineupIds[idx] = newId;
+  renderSkipLineupEditor(useDH);
+}
+function swapOrder(a, b, useDH) {
+  const tmp = state.userLineupIds[a];
+  state.userLineupIds[a] = state.userLineupIds[b];
+  state.userLineupIds[b] = tmp;
+  renderSkipLineupEditor(useDH);
+}
 
-  [...ctx.away.batters, ...ctx.home.batters].forEach(p => p.stats.g++);
-  ctx.away.sp.stats.pg++; ctx.away.sp.stats.gs++;
-  ctx.home.sp.stats.pg++; ctx.home.sp.stats.gs++;
+function renderSkipPitcherSelector() {
+  const team = getTeam(state.userTeamId);
+  const pitchers = team.players.filter(p => p.isPitcher);
+  const bestSp = pickAutoSP(team);
+  const sel = document.getElementById('skip-sp-select');
+  sel.innerHTML = pitchers.map(p => {
+    const pct = Math.round((p.curStam / p.stam) * 100);
+    return `<option value="${p.id}" ${p.id===bestSp.id?'selected':''}>[${p.role}] ${p.name} (残スタミナ ${pct}%)</option>`;
+  }).join('');
+  renderSkipPitcherWarning();
 
-  const awayR = ctx.scores.away.reduce((a, b) => a + b, 0);
-  const homeR = ctx.scores.home.reduce((a, b) => a + b, 0);
-  ctx.scheduleItem.played = true;
-  ctx.scheduleItem.awayScore = awayR;
-  ctx.scheduleItem.homeScore = homeR;
+  document.getElementById('skip-pitcher-list').innerHTML = `
+    <table>
+      <thead><tr><th>役割</th><th>投手名</th><th>最速</th><th>制球</th><th>現在スタミナ</th></tr></thead>
+      <tbody>${pitchers.map(p => `<tr><td>${p.role}</td><td><strong>${p.name}</strong></td><td>${p.vel}km</td><td>${rHTML(p.ctrl)}</td><td>${stamBar(p.curStam, p.stam)}</td></tr>`).join('')}</tbody>
+    </table>`;
+}
 
-  if (awayR > homeR) {
-    ctx.away.team.wins++; ctx.home.team.losses++;
-    ctx.away.sp.stats.w++; ctx.home.sp.stats.l++;
-    if (awayR - homeR <= 3 && ctx.away.curPitcher === ctx.away.cp) ctx.away.cp.stats.sv++;
-  } else if (homeR > awayR) {
-    ctx.home.team.wins++; ctx.away.team.losses++;
-    ctx.home.sp.stats.w++; ctx.away.sp.stats.l++;
-    if (homeR - awayR <= 3 && ctx.home.curPitcher === ctx.home.cp) ctx.home.cp.stats.sv++;
+function renderSkipPitcherWarning() {
+  const team = getTeam(state.userTeamId);
+  const p = team.players.find(x => x.id === document.getElementById('skip-sp-select').value);
+  const pct = Math.round((p.curStam / p.stam) * 100);
+  const el = document.getElementById('skip-sp-warn');
+  if (pct < 75) {
+    el.innerHTML = `<span style="color:var(--red); font-weight:bold;">⚠️ 警告：${p.name} は疲労が残っています（残${pct}%）。強行登板すると球威・制球が大きく低下します！</span>`;
   } else {
-    ctx.away.team.draws++; ctx.home.team.draws++;
+    el.innerHTML = `<span style="color:var(--green);">✅ 登板コンディション良好（残スタミナ ${pct}%）</span>`;
   }
 }
 
-function simulateInstantGame(scheduleItem) {
-  const ctx = createMatchContext(scheduleItem);
-  while (!ctx.isOver) stepSingleAtBat(ctx);
-  return ctx;
-}
+function executeSkipMatch() {
+  const spId = document.getElementById('skip-sp-select').value;
+  const box = advanceOneDay(state.userLineupIds, spId);
+  updateHeader();
+  if (!box) { switchTab('calendar'); return; }
 
-// ==========================================
-// 6. 試合画面 UI (早送り / スキップ)
-// ==========================================
-function openMatchView(instantSkip) {
-  if (state.currentGameIdx >= state.schedule.length) return;
-  const g = state.schedule[state.currentGameIdx];
-  matchCtx = createMatchContext(g);
+  document.getElementById('skip-pregame').classList.add('hidden');
+  document.getElementById('skip-boxscore').classList.remove('hidden');
 
-  switchTab('match');
-  document.getElementById('btn-back-office').classList.add('hidden');
-  document.getElementById('play-log').innerHTML = `<div class="log-inn">--- 1回表 ${matchCtx.away.team.name}の攻撃 ---</div>`;
-  document.getElementById('match-title').innerText = `${matchCtx.away.team.name} vs ${matchCtx.home.team.name}`;
+  document.getElementById('box-title').innerText = `🏁 試合結果：${box.away.team.name} ${box.totalA} - ${box.totalH} ${box.home.team.name}`;
+  const innCnt = box.scoresA.length;
+  let ls = `<table><thead><tr><th>チーム</th>`;
+  for (let i = 1; i <= innCnt; i++) ls += `<th>${i}</th>`;
+  ls += `<th>計</th><th>安</th><th>失</th></tr></thead><tbody>`;
+  ls += `<tr><td><strong>${box.away.team.name}</strong></td>${box.scoresA.map(s=>`<td>${s}</td>`).join('')}<td style="color:var(--gold);font-weight:bold;">${box.totalA}</td><td>${box.away.hits}</td><td>${box.away.errs}</td></tr>`;
+  ls += `<tr><td><strong>${box.home.team.name}</strong></td>${box.scoresH.map(s=>`<td>${s}</td>`).join('')}<td style="color:var(--gold);font-weight:bold;">${box.totalH}</td><td>${box.home.hits}</td><td>${box.home.errs}</td></tr></tbody></table>`;
+  document.getElementById('box-linescore').innerHTML = ls;
 
-  if (instantSkip) {
-    finishMatchInstant();
-  } else {
-    renderMatchBoard(null);
-    startSimLoop();
-  }
-}
-
-function setSimSpeed(ms) {
-  simSpeed = ms;
-  document.getElementById('btn-speed-1').className = ms === 550 ? 'active' : 'sec';
-  document.getElementById('btn-speed-5').className = ms === 110 ? 'active' : 'sec';
-  if (simTimer) { clearInterval(simTimer); startSimLoop(); }
-}
-
-function startSimLoop() {
-  if (simTimer) clearInterval(simTimer);
-  simTimer = setInterval(() => {
-    const res = stepSingleAtBat(matchCtx);
-    renderMatchBoard(res);
-    if (matchCtx.isOver) {
-      clearInterval(simTimer);
-      onMatchFinished();
-    }
-  }, simSpeed);
-}
-
-function finishMatchInstant() {
-  if (simTimer) clearInterval(simTimer);
-  let lastRes = null;
-  while (!matchCtx.isOver) {
-    lastRes = stepSingleAtBat(matchCtx);
-    if (lastRes && (lastRes.logClass === 'log-hr' || lastRes.type === 'sub')) {
-      appendLog(lastRes);
-    }
-  }
-  renderMatchBoard(lastRes);
-  onMatchFinished();
-}
-
-function onMatchFinished() {
-  const awayR = matchCtx.scores.away.reduce((a, b) => a + b, 0);
-  const homeR = matchCtx.scores.home.reduce((a, b) => a + b, 0);
-  document.getElementById('match-title').innerText = `🏁 試合終了：${matchCtx.away.team.name} ${awayR} - ${homeR} ${matchCtx.home.team.name}`;
-  document.getElementById('btn-back-office').classList.remove('hidden');
-  state.currentGameIdx++;
-}
-
-function exitMatchView() { switchTab('office'); }
-
-function appendLog(res) {
-  if (!res) return;
-  const logBox = document.getElementById('play-log');
-  const abBadge = (res.triggeredAbs && res.triggeredAbs.length > 0)
-    ? ` <span style="color:#facc15; font-size:11.5px;">[${res.triggeredAbs.join('・')}発動]</span>` : '';
-  logBox.innerHTML += `<div class="${res.logClass || ''}">${res.text}${abBadge}</div>`;
-  if (res.inningMsg && !matchCtx.isOver) {
-    logBox.innerHTML += `<div class="log-inn">${res.inningMsg}</div>`;
-  }
-  logBox.scrollTop = logBox.scrollHeight;
-}
-
-function renderMatchBoard(res) {
-  if (res) appendLog(res);
-
-  const awayR = matchCtx.scores.away.reduce((a, b) => a + b, 0);
-  const homeR = matchCtx.scores.home.reduce((a, b) => a + b, 0);
-  document.getElementById('scoreboard-body').innerHTML = `
-    <tr>
-      <td><strong>${matchCtx.away.team.name}</strong></td>
-      ${matchCtx.scores.away.map((s, i) => `<td>${(i + 1 <= matchCtx.inning) ? s : ''}</td>`).join('')}
-      <td style="color:var(--gold); font-weight:bold;">${awayR}</td><td>${matchCtx.hits.away}</td><td>${matchCtx.errors.away}</td>
-    </tr>
-    <tr>
-      <td><strong>${matchCtx.home.team.name}</strong></td>
-      ${matchCtx.scores.home.map((s, i) => `<td>${(i + 1 < matchCtx.inning || (i + 1 === matchCtx.inning && matchCtx.isBottom)) ? s : ''}</td>`).join('')}
-      <td style="color:var(--gold); font-weight:bold;">${homeR}</td><td>${matchCtx.hits.home}</td><td>${matchCtx.errors.home}</td>
-    </tr>
+  const isUserHome = (box.home.team.id === state.userTeamId);
+  document.getElementById('box-summary').innerHTML = `
+    <div><strong>[勝]</strong> ${box.winP ? `${box.winP.name}(${box.winP.stats.w}勝${box.winP.stats.l}敗)` : '-'} ｜
+         <strong>[敗]</strong> ${box.loseP ? `${box.loseP.name}(${box.loseP.stats.w}勝${box.loseP.stats.l}敗)` : '-'} ｜
+         <strong>[S]</strong> ${box.saveP ? `${box.saveP.name}(${box.saveP.stats.sv}S)` : '-'}</div>
+    <div><strong>[本塁打]</strong> ${box.hrLogs.length ? box.hrLogs.join('、') : 'なし'}</div>
+    ${isUserHome ? `<div style="color:#4ade80;">💰 本日の主催試合チケット収入：+${box.gateP.toLocaleString()} P</div>` : ''}
   `;
 
-  document.getElementById('inning-display').innerText = `${matchCtx.inning}回${matchCtx.isBottom ? '裏' : '表'}`;
-  document.getElementById('outs-display').innerText = `${'●'.repeat(matchCtx.outs)}${'○'.repeat(3 - matchCtx.outs)} ${matchCtx.outs}アウト`;
-  document.getElementById('base-1').className = `base b1 ${matchCtx.bases[0] ? 'on' : ''}`;
-  document.getElementById('base-2').className = `base b2 ${matchCtx.bases[1] ? 'on' : ''}`;
-  document.getElementById('base-3').className = `base b3 ${matchCtx.bases[2] ? 'on' : ''}`;
+  function buildBatTable(side) {
+    return `<table><thead><tr><th>選手</th><th>守</th><th>打数</th><th>安打</th><th>打点</th><th>本</th><th>四球</th><th>三振</th><th>通算打率</th></tr></thead><tbody>` +
+      Array.from(side.batBox.values()).map(v => {
+        const avg = (v.p.stats.ab > 0 ? v.p.stats.h / v.p.stats.ab : 0).toFixed(3).replace(/^0/,'');
+        return `<tr><td><strong>${v.p.name}</strong></td><td>${v.p.pos}</td><td>${v.ab}</td><td style="color:${v.h>0?'#4ade80':'inherit'};">${v.h}</td><td>${v.rbi}</td><td style="color:${v.hr>0?'var(--gold)':'inherit'};">${v.hr}</td><td>${v.bb}</td><td>${v.so}</td><td>${avg}</td></tr>`;
+      }).join('') + `</tbody></table>`;
+  }
+  function buildPitTable(side) {
+    return `<table><thead><tr><th>投手</th><th>投球回</th><th>球数</th><th>被安</th><th>被本</th><th>奪三振</th><th>四球</th><th>失点</th><th>自責</th><th>残スタミナ</th></tr></thead><tbody>` +
+      Array.from(side.pitBox.values()).map(v => {
+        const ip = `${Math.floor(v.outs/3)}.${v.outs%3}`;
+        return `<tr><td><strong>${v.p.name}</strong></td><td>${ip}</td><td style="color:var(--cyan);font-weight:bold;">${v.pitches}</td><td>${v.h}</td><td>${v.hr}</td><td style="color:#4ade80;">${v.so}</td><td>${v.bb}</td><td>${v.r}</td><td>${v.er}</td><td>${stamBar(v.p.curStam, v.p.stam)}</td></tr>`;
+      }).join('') + `</tbody></table>`;
+  }
 
-  const off = matchCtx.isBottom ? matchCtx.home : matchCtx.away;
-  const def = matchCtx.isBottom ? matchCtx.away : matchCtx.home;
-  const curBat = off.batters[off.batIdx % off.batters.length];
-  const curPit = def.curPitcher;
-  const triggered = (res && res.triggeredAbs) ? res.triggeredAbs : [];
+  document.getElementById('box-away-bat-title').innerText = `${box.away.team.abbr} 打撃成績`;
+  document.getElementById('box-away-bat').innerHTML = buildBatTable(box.away);
+  document.getElementById('box-away-pit-title').innerText = `${box.away.team.abbr} 投手成績`;
+  document.getElementById('box-away-pit').innerHTML = buildPitTable(box.away);
 
-  const renderAbs = (abs) => abs.map(code => {
-    const info = ABILITY_DICT[code];
-    const isFlash = triggered.includes(info.name) ? 'ab-flash' : '';
-    return `<span class="ab-tag ab-${info.type} ${isFlash}">${info.name}</span>`;
-  }).join(' ');
-
-  document.getElementById('matchup-box').innerHTML = `
-    <div style="margin-bottom: 10px;">
-      <div style="font-size:11.5px; color:var(--muted);">⚾ 投手 (${def.team.name})</div>
-      <div class="flex between">
-        <strong>${curPit.name}</strong>
-        <span>${curPit.vel}km/h | スタミナ ${Math.round(curPit.curStam)}/${curPit.stam}</span>
-      </div>
-      <div style="font-size:11.5px; color:#38bdf8; margin-top:2px;">球種：${curPit.pitches.join(' / ')}</div>
-      <div style="margin-top:4px;">${renderAbs(curPit.abs)}</div>
-    </div>
-    <div>
-      <div style="font-size:11.5px; color:var(--muted);">🏏 打者 (${off.team.name})</div>
-      <div class="flex between">
-        <strong>${curBat.name} (${curBat.pos})</strong>
-        <span>弾道${curBat.traj} ミ${getRankHTML(curBat.con)} パ${getRankHTML(curBat.pow)} 走${getRankHTML(curBat.spd)}</span>
-      </div>
-      <div style="margin-top:4px;">${renderAbs(curBat.abs)}</div>
-    </div>
-  `;
+  document.getElementById('box-home-bat-title').innerText = `${box.home.team.abbr} 打撃成績`;
+  document.getElementById('box-home-bat').innerHTML = buildBatTable(box.home);
+  document.getElementById('box-home-pit-title').innerText = `${box.home.team.abbr} 投手成績`;
+  document.getElementById('box-home-pit').innerHTML = buildPitTable(box.home);
 }
 
-// ==========================================
-// 7. 記録室：詳細成績 & セイバーメトリクス
-// ==========================================
-function setRecordView(type, mode) {
-  if (type) {
-    state.recType = type;
-    state.sortCol = type === 'bat' ? 'avg' : 'era';
-    state.sortAsc = type === 'pit';
-  }
+// ============================================================
+// 9. 記録室（詳細成績 & セイバーメトリクス）
+// ============================================================
+function setRec(type, mode) {
+  if (type) { state.recType = type; state.sortCol = type === 'bat' ? 'avg' : 'era'; state.sortAsc = (type === 'pit'); }
   if (mode) state.recMode = mode;
-
-  document.getElementById('rec-type-bat').className = state.recType === 'bat' ? 'active' : 'sec';
-  document.getElementById('rec-type-pit').className = state.recType === 'pit' ? 'active' : 'sec';
-  document.getElementById('rec-mode-basic').className = state.recMode === 'basic' ? 'active' : 'sec';
-  document.getElementById('rec-mode-adv').className = state.recMode === 'adv' ? 'active' : 'sec';
+  document.getElementById('rec-bat').className = state.recType==='bat'?'active':'sec';
+  document.getElementById('rec-pit').className = state.recType==='pit'?'active':'sec';
+  document.getElementById('rec-basic').className = state.recMode==='basic'?'active':'sec';
+  document.getElementById('rec-adv').className = state.recMode==='adv'?'active':'sec';
   renderRecords();
 }
-
-function sortRecords(col) {
+function sortRec(col) {
   if (state.sortCol === col) state.sortAsc = !state.sortAsc;
-  else { state.sortCol = col; state.sortAsc = (col === 'era' || col === 'fip' || col === 'whip'); }
+  else { state.sortCol = col; state.sortAsc = ['era','fip','whip','bb9','hr9','kPct'].includes(col); }
   renderRecords();
 }
 
-function calcBatterMetrics(p) {
+function calcBat(p) {
   const s = p.stats;
   const b1 = s.h - s.b2 - s.b3 - s.hr;
-  const tb = b1 + s.b2 * 2 + s.b3 * 3 + s.hr * 4;
+  const tb = b1 + s.b2*2 + s.b3*3 + s.hr*4;
   const avg = s.ab > 0 ? s.h / s.ab : 0;
-  const obpDenom = s.ab + s.bb + s.hbp + s.sf;
-  const obp = obpDenom > 0 ? (s.h + s.bb + s.hbp) / obpDenom : 0;
+  const obpD = s.ab + s.bb + s.hbp + s.sf;
+  const obp = obpD > 0 ? (s.h + s.bb + s.hbp) / obpD : 0;
   const slg = s.ab > 0 ? tb / s.ab : 0;
   const ops = obp + slg;
   const iso = slg - avg;
-  const babipDenom = s.ab - s.so - s.hr + s.sf;
-  const babip = babipDenom > 0 ? (s.h - s.hr) / babipDenom : 0;
-  const woba = obpDenom > 0 ? (0.69 * s.bb + 0.72 * s.hbp + 0.89 * b1 + 1.27 * s.b2 + 1.62 * s.b3 + 2.10 * s.hr) / obpDenom : 0;
+  const babipD = s.ab - s.so - s.hr + s.sf;
+  const babip = babipD > 0 ? (s.h - s.hr) / babipD : 0;
+  const woba = obpD > 0 ? (0.69*s.bb + 0.72*s.hbp + 0.89*b1 + 1.27*s.b2 + 1.62*s.b3 + 2.10*s.hr) / obpD : 0;
+  const wrcPlus = Math.round((woba / 0.310) * 100);
   const rc = ((s.h + s.bb) * tb) / (s.ab + s.bb || 1);
-  const outsMade = (s.ab - s.h) + s.sh + s.sf + s.cs + s.gdp;
+  const outsMade = (s.ab - s.h) + s.sf + s.gdp;
   const rc27 = outsMade > 0 ? (rc / outsMade) * 27 : 0;
-  const wrcPlus = Math.round((woba / 0.320) * 100);
   const bbk = s.so > 0 ? s.bb / s.so : s.bb;
-
-  return { ...s, avg, obp, slg, ops, iso, babip, woba, rc27, wrcPlus, bbk };
+  const kPct = s.pa > 0 ? (s.so / s.pa) * 100 : 0;
+  const bbPct = s.pa > 0 ? (s.bb / s.pa) * 100 : 0;
+  return { ...s, avg, obp, slg, ops, iso, babip, woba, wrcPlus, rc27, bbk, kPct, bbPct };
 }
-
-function calcPitcherMetrics(p) {
+function calcPit(p) {
   const s = p.stats;
   const ip = s.outs / 3;
-  const ipDisplay = `${Math.floor(s.outs / 3)}.${s.outs % 3}`;
-  const era = ip > 0 ? (s.per * 9) / ip : 0;
-  const whip = ip > 0 ? (s.ph + s.pbb) / ip : 0;
+  const ipStr = `${Math.floor(s.outs/3)}.${s.outs%3}`;
+  const era = ip > 0 ? (s.per * 9) / ip : 99.99;
+  const whip = ip > 0 ? (s.ph + s.pbb) / ip : 9.99;
   const k9 = ip > 0 ? (s.pso * 9) / ip : 0;
   const bb9 = ip > 0 ? (s.pbb * 9) / ip : 0;
+  const hr9 = ip > 0 ? (s.phr * 9) / ip : 0;
   const kbb = s.pbb > 0 ? s.pso / s.pbb : s.pso;
-  const fip = ip > 0 ? ((13 * s.phr + 3 * (s.pbb + s.phbp) - 2 * s.pso) / ip) + 3.10 : 0;
-  const lobDenom = s.ph + s.pbb + s.phbp - 1.4 * s.phr;
-  const lobPct = lobDenom > 0 ? ((s.ph + s.pbb + s.phbp - s.pr) / lobDenom) * 100 : 0;
-
-  return { ...s, ip, ipDisplay, era, whip, k9, bb9, kbb, fip, lobPct };
+  const bf = s.outs + s.ph + s.pbb + s.phbp;
+  const kbbPct = bf > 0 ? ((s.pso - s.pbb) / bf) * 100 : 0;
+  const fip = ip > 0 ? ((13*s.phr + 3*(s.pbb + s.phbp) - 2*s.pso) / ip) + 3.05 : 99.99;
+  const lobD = s.ph + s.pbb + s.phbp - 1.4*s.phr;
+  const lobPct = lobD > 0 ? Math.min(100, Math.max(0, ((s.ph + s.pbb + s.phbp - s.pr) / lobD) * 100)) : 0;
+  const pPerG = s.pg > 0 ? s.pitches / s.pg : 0;
+  return { ...s, ip, ipStr, era, whip, k9, bb9, hr9, kbb, kbbPct, fip, lobPct, pPerG };
 }
 
 function renderRecords() {
-  const head = document.getElementById('records-head');
-  const body = document.getElementById('records-body');
-  let allPlayers = [];
-  state.teams.forEach(t => t.players.forEach(p => allPlayers.push({ ...p, teamName: t.name })));
+  const filter = document.getElementById('rec-filter').value;
+  const head = document.getElementById('rec-head');
+  const body = document.getElementById('rec-body');
+  let pool = [];
+  state.teams.forEach(t => {
+    if (filter === 'C' && t.lg !== 'C') return;
+    if (filter === 'P' && t.lg !== 'P') return;
+    if (filter === 'MINE' && t.id !== state.userTeamId) return;
+    t.players.forEach(p => pool.push({ p, team: t }));
+  });
 
   if (state.recType === 'bat') {
-    const batters = allPlayers.filter(p => !p.isPitcher).map(p => ({ p, m: calcBatterMetrics(p) }));
-    batters.sort((a, b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
-
+    const rows = pool.filter(x => !x.p.isPitcher).map(x => ({ ...x, m: calcBat(x.p) }));
+    rows.sort((a,b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
     if (state.recMode === 'basic') {
-      head.innerHTML = `<tr>
-        <th>選手名</th><th>球団</th>
-        <th onclick="sortRecords('avg')">打率</th><th onclick="sortRecords('g')">試合</th>
-        <th onclick="sortRecords('pa')">打席</th><th onclick="sortRecords('ab')">打数</th>
-        <th onclick="sortRecords('h')">安打</th><th onclick="sortRecords('b2')">二塁打</th>
-        <th onclick="sortRecords('b3')">三塁打</th><th onclick="sortRecords('hr')">本塁打</th>
-        <th onclick="sortRecords('rbi')">打点</th><th onclick="sortRecords('r')">得点</th>
-        <th onclick="sortRecords('so')">三振</th><th onclick="sortRecords('bb')">四球</th>
-        <th onclick="sortRecords('sf')">犠飛</th><th onclick="sortRecords('gdp')">併殺打</th>
-        <th onclick="sortRecords('e')">失策</th>
-      </tr>`;
-      body.innerHTML = batters.map(({ p, m }) => `<tr>
-        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
-        <td style="color:var(--gold); font-weight:bold;">${m.avg.toFixed(3).replace(/^0/, '')}</td>
+      head.innerHTML = `<tr><th>選手名</th><th>球団</th>
+        <th onclick="sortRec('avg')">打率</th><th onclick="sortRec('g')">試合</th><th onclick="sortRec('pa')">打席</th>
+        <th onclick="sortRec('ab')">打数</th><th onclick="sortRec('h')">安打</th><th onclick="sortRec('b2')">二塁打</th>
+        <th onclick="sortRec('b3')">三塁打</th><th onclick="sortRec('hr')">本塁打</th><th onclick="sortRec('rbi')">打点</th>
+        <th onclick="sortRec('r')">得点</th><th onclick="sortRec('so')">三振</th><th onclick="sortRec('bb')">四球</th>
+        <th onclick="sortRec('hbp')">死球</th><th onclick="sortRec('sf')">犠飛</th><th onclick="sortRec('gdp')">併殺</th><th onclick="sortRec('e')">失策</th></tr>`;
+      body.innerHTML = rows.slice(0, 60).map(({p, team, m}) => `<tr>
+        <td><strong>${p.name}</strong></td><td><span class="t-badge" style="background:${team.color};">${team.abbr}</span></td>
+        <td style="color:var(--gold);font-weight:bold;">${m.avg.toFixed(3).replace(/^0/,'')}</td>
         <td>${m.g}</td><td>${m.pa}</td><td>${m.ab}</td><td>${m.h}</td><td>${m.b2}</td><td>${m.b3}</td>
-        <td style="color:var(--red); font-weight:bold;">${m.hr}</td><td>${m.rbi}</td><td>${m.r}</td>
-        <td>${m.so}</td><td>${m.bb}</td><td>${m.sf}</td><td>${m.gdp}</td><td>${m.e}</td>
-      </tr>`).join('');
+        <td style="color:var(--red);font-weight:bold;">${m.hr}</td><td>${m.rbi}</td><td>${m.r}</td>
+        <td>${m.so}</td><td>${m.bb}</td><td>${m.hbp}</td><td>${m.sf}</td><td>${m.gdp}</td><td>${m.e}</td></tr>`).join('');
     } else {
-      head.innerHTML = `<tr>
-        <th>選手名</th><th>球団</th>
-        <th onclick="sortRecords('ops')">OPS</th><th onclick="sortRecords('obp')">出塁率</th>
-        <th onclick="sortRecords('slg')">長打率</th><th onclick="sortRecords('woba')">wOBA</th>
-        <th onclick="sortRecords('wrcPlus')">wRC+</th><th onclick="sortRecords('rc27')">RC27</th>
-        <th onclick="sortRecords('iso')">ISO</th><th onclick="sortRecords('babip')">BABIP</th>
-        <th onclick="sortRecords('bbk')">BB/K</th>
-      </tr>`;
-      body.innerHTML = batters.map(({ p, m }) => `<tr>
-        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
-        <td style="color:var(--gold); font-weight:bold;">${m.ops.toFixed(3)}</td>
-        <td>${m.obp.toFixed(3).replace(/^0/, '')}</td><td>${m.slg.toFixed(3).replace(/^0/, '')}</td>
-        <td style="color:#38bdf8; font-weight:bold;">${m.woba.toFixed(3).replace(/^0/, '')}</td>
-        <td>${m.wrcPlus}</td><td>${m.rc27.toFixed(2)}</td>
-        <td>${m.iso.toFixed(3).replace(/^0/, '')}</td><td>${m.babip.toFixed(3).replace(/^0/, '')}</td>
-        <td>${m.bbk.toFixed(2)}</td>
-      </tr>`).join('');
+      head.innerHTML = `<tr><th>選手名</th><th>球団</th>
+        <th onclick="sortRec('ops')">OPS</th><th onclick="sortRec('obp')">出塁率</th><th onclick="sortRec('slg')">長打率</th>
+        <th onclick="sortRec('woba')">wOBA</th><th onclick="sortRec('wrcPlus')">wRC+</th><th onclick="sortRec('rc27')">RC27</th>
+        <th onclick="sortRec('iso')">ISO</th><th onclick="sortRec('babip')">BABIP</th><th onclick="sortRec('bbk')">BB/K</th>
+        <th onclick="sortRec('kPct')">K%</th><th onclick="sortRec('bbPct')">BB%</th></tr>`;
+      body.innerHTML = rows.slice(0, 60).map(({p, team, m}) => `<tr>
+        <td><strong>${p.name}</strong></td><td><span class="t-badge" style="background:${team.color};">${team.abbr}</span></td>
+        <td style="color:var(--gold);font-weight:bold;">${m.ops.toFixed(3)}</td>
+        <td>${m.obp.toFixed(3).replace(/^0/,'')}</td><td>${m.slg.toFixed(3).replace(/^0/,'')}</td>
+        <td style="color:var(--cyan);font-weight:bold;">${m.woba.toFixed(3).replace(/^0/,'')}</td>
+        <td>${m.wrcPlus}</td><td>${m.rc27.toFixed(2)}</td><td>${m.iso.toFixed(3).replace(/^0/,'')}</td>
+        <td>${m.babip.toFixed(3).replace(/^0/,'')}</td><td>${m.bbk.toFixed(2)}</td>
+        <td>${m.kPct.toFixed(1)}%</td><td>${m.bbPct.toFixed(1)}%</td></tr>`).join('');
     }
   } else {
-    const pitchers = allPlayers.filter(p => p.isPitcher).map(p => ({ p, m: calcPitcherMetrics(p) }));
-    pitchers.sort((a, b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
-
+    const rows = pool.filter(x => x.p.isPitcher).map(x => ({ ...x, m: calcPit(x.p) }));
+    rows.sort((a,b) => state.sortAsc ? a.m[state.sortCol] - b.m[state.sortCol] : b.m[state.sortCol] - a.m[state.sortCol]);
     if (state.recMode === 'basic') {
-      head.innerHTML = `<tr>
-        <th>投手名</th><th>球団</th>
-        <th onclick="sortRecords('era')">防御率</th><th onclick="sortRecords('pg')">登板</th>
-        <th onclick="sortRecords('gs')">先発</th><th onclick="sortRecords('w')">勝利</th>
-        <th onclick="sortRecords('l')">敗戦</th><th onclick="sortRecords('sv')">セーブ</th>
-        <th onclick="sortRecords('ip')">投球回</th><th onclick="sortRecords('ph')">被安打</th>
-        <th onclick="sortRecords('phr')">被本塁打</th><th onclick="sortRecords('pso')">奪三振</th>
-        <th onclick="sortRecords('pbb')">与四球</th><th onclick="sortRecords('pr')">失点</th>
-        <th onclick="sortRecords('per')">自責点</th>
-      </tr>`;
-      body.innerHTML = pitchers.map(({ p, m }) => `<tr>
-        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
-        <td style="color:var(--gold); font-weight:bold;">${m.era.toFixed(2)}</td>
-        <td>${m.pg}</td><td>${m.gs}</td><td>${m.w}</td><td>${m.l}</td><td>${m.sv}</td><td>${m.ipDisplay}</td>
-        <td>${m.ph}</td><td>${m.phr}</td><td style="color:#4ade80;">${m.pso}</td><td>${m.pbb}</td><td>${m.pr}</td><td>${m.per}</td>
-      </tr>`).join('');
+      head.innerHTML = `<tr><th>投手名</th><th>球団</th>
+        <th onclick="sortRec('era')">防御率</th><th onclick="sortRec('pg')">登板</th><th onclick="sortRec('gs')">先発</th>
+        <th onclick="sortRec('w')">勝</th><th onclick="sortRec('l')">敗</th><th onclick="sortRec('sv')">S</th>
+        <th onclick="sortRec('ip')">投球回</th><th onclick="sortRec('pitches')">投球数</th><th onclick="sortRec('ph')">被安打</th>
+        <th onclick="sortRec('phr')">被本</th><th onclick="sortRec('pso')">奪三振</th><th onclick="sortRec('pbb')">与四球</th>
+        <th onclick="sortRec('pr')">失点</th><th onclick="sortRec('per')">自責</th></tr>`;
+      body.innerHTML = rows.slice(0, 60).map(({p, team, m}) => `<tr>
+        <td><strong>${p.name}</strong></td><td><span class="t-badge" style="background:${team.color};">${team.abbr}</span></td>
+        <td style="color:var(--gold);font-weight:bold;">${m.ip>0?m.era.toFixed(2):'-'}</td>
+        <td>${m.pg}</td><td>${m.gs}</td><td>${m.w}</td><td>${m.l}</td><td>${m.sv}</td><td>${m.ipStr}</td>
+        <td style="color:var(--cyan);">${m.pitches}</td><td>${m.ph}</td><td>${m.phr}</td>
+        <td style="color:#4ade80;">${m.pso}</td><td>${m.pbb}</td><td>${m.pr}</td><td>${m.per}</td></tr>`).join('');
     } else {
-      head.innerHTML = `<tr>
-        <th>投手名</th><th>球団</th>
-        <th onclick="sortRecords('fip')">FIP</th><th onclick="sortRecords('whip')">WHIP</th>
-        <th onclick="sortRecords('k9')">奪三振率(K/9)</th><th onclick="sortRecords('bb9')">与四球率(BB/9)</th>
-        <th onclick="sortRecords('kbb')">K/BB</th><th onclick="sortRecords('lobPct')">LOB%</th>
-      </tr>`;
-      body.innerHTML = pitchers.map(({ p, m }) => `<tr>
-        <td><strong>${p.name}</strong></td><td>${p.teamName}</td>
-        <td style="color:#38bdf8; font-weight:bold;">${m.fip.toFixed(2)}</td>
-        <td style="color:var(--gold); font-weight:bold;">${m.whip.toFixed(2)}</td>
+      head.innerHTML = `<tr><th>投手名</th><th>球団</th>
+        <th onclick="sortRec('fip')">FIP</th><th onclick="sortRec('whip')">WHIP</th>
+        <th onclick="sortRec('k9')">K/9</th><th onclick="sortRec('bb9')">BB/9</th><th onclick="sortRec('kbbPct')">K-BB%</th>
+        <th onclick="sortRec('kbb')">K/BB</th><th onclick="sortRec('hr9')">HR/9</th>
+        <th onclick="sortRec('lobPct')">LOB%</th><th onclick="sortRec('pPerG')">球数/登板</th></tr>`;
+      body.innerHTML = rows.slice(0, 60).map(({p, team, m}) => `<tr>
+        <td><strong>${p.name}</strong></td><td><span class="t-badge" style="background:${team.color};">${team.abbr}</span></td>
+        <td style="color:var(--cyan);font-weight:bold;">${m.ip>0?m.fip.toFixed(2):'-'}</td>
+        <td style="color:var(--gold);font-weight:bold;">${m.ip>0?m.whip.toFixed(2):'-'}</td>
         <td>${m.k9.toFixed(2)}</td><td>${m.bb9.toFixed(2)}</td>
-        <td>${m.kbb.toFixed(2)}</td><td>${m.lobPct.toFixed(1)}%</td>
-      </tr>`).join('');
+        <td style="color:#4ade80;">${m.kbbPct.toFixed(1)}%</td><td>${m.kbb.toFixed(2)}</td>
+        <td>${m.hr9.toFixed(2)}</td><td>${m.lobPct.toFixed(1)}%</td><td>${m.pPerG.toFixed(1)}</td></tr>`).join('');
     }
   }
 }
 
-// ==========================================
-// 8. 一軍・二軍登録 & 能力表示
-// ==========================================
-function toggleSquad(playerId) {
-  const team = getTeam(state.userTeamId);
-  const p = team.players.find(x => x.id === playerId);
-  if (p) {
-    p.squad = p.squad === 1 ? 2 : 1;
-    renderRoster();
-  }
-}
-
+// ============================================================
+// 10. 選手能力・プロスピ式球種・疲労ビューア
+// ============================================================
 function renderRoster() {
-  const team = getTeam(state.userTeamId);
-  document.getElementById('roster-body').innerHTML = team.players.map(p => {
-    const absHTML = p.abs.map(c => `<span class="ab-tag ab-${ABILITY_DICT[c].type}">${ABILITY_DICT[c].name}</span>`).join(' ');
-    const pitStats = p.isPitcher
-      ? `${p.vel}km / コ${getRankHTML(p.ctrl)} / ス${getRankHTML(p.stam)} <span style="color:#38bdf8;">[${p.pitches.join('・')}]</span>`
-      : '-';
+  const tid = document.getElementById('roster-team-sel').value || state.userTeamId;
+  const team = getTeam(tid);
+
+  document.getElementById('roster-bat-body').innerHTML = team.players.filter(p => !p.isPitcher).map(p => `<tr>
+    <td>${p.pos}</td><td><strong>${p.name}</strong></td><td>${p.age}歳</td>
+    <td>${trajHTML(p.traj)}</td><td>${rHTML(p.con)}</td><td>${rHTML(p.pow)}</td><td>${rHTML(p.spd)}</td>
+    <td>${rHTML(p.arm)}</td><td>${rHTML(p.fld)}</td><td>${rHTML(p.cat)}</td><td>${rHTML(p.disc)}</td>
+    <td>${abHTML(p.abs)}</td>
+  </tr>`).join('');
+
+  document.getElementById('roster-pit-body').innerHTML = team.players.filter(p => p.isPitcher).map(p => {
+    const pitchTags = p.pitches.map(pt =>
+      `<span style="display:inline-block;background:#0f172a;border:1px solid #334155;border-radius:4px;padding:1px 5px;margin:1px;font-size:11px;">
+        <strong style="color:var(--cyan);">${pt.name}</strong>${pt.lv>1?pt.lv:''} 威${rShort(pt.pow)} 制${rShort(pt.ctrl)} <span style="color:var(--muted);">${pt.use}%</span>
+      </span>`
+    ).join('');
     return `<tr>
-      <td><button class="${p.squad === 1 ? 'active' : 'sec'}" style="padding:3px 8px; font-size:11.5px;" onclick="toggleSquad('${p.id}')">${p.squad === 1 ? '一軍' : '二軍'}</button></td>
-      <td>${p.isPitcher ? p.role : p.pos}</td>
-      <td><strong>${p.name}</strong></td>
-      <td>${p.isPitcher ? '-' : getTrajHTML(p.traj)}</td>
-      <td>${p.isPitcher ? '-' : getRankHTML(p.con)}</td>
-      <td>${p.isPitcher ? '-' : getRankHTML(p.pow)}</td>
-      <td>${p.isPitcher ? '-' : getRankHTML(p.spd)}</td>
-      <td>${getRankHTML(p.arm)}</td>
-      <td>${getRankHTML(p.fld)}</td>
-      <td>${getRankHTML(p.cat)}</td>
-      <td>${pitStats}</td>
-      <td>${absHTML || '-'}</td>
+      <td>${p.role}</td><td><strong>${p.name}</strong></td><td>${p.age}歳</td>
+      <td>${p.vel}km</td><td>${rHTML(p.ctrl)}</td><td>${stamBar(p.curStam, p.stam)}</td>
+      <td style="text-align:left;white-space:normal;min-width:340px;">${pitchTags}</td>
+      <td>${abHTML(p.abs)}</td>
     </tr>`;
   }).join('');
 }
 
-// 初期化
 initSetup();
 </script>
 </body>
