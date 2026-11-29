@@ -11,7 +11,7 @@
   // 1. 全域常數與平等開局設定（12 球團初始資金完全一致）
   // =========================================================
   const INITIAL_FUNDS = 180000; // 單位：万円（18 億日圓，全 12 球團平等起跑）
-  const支配下_LIMIT = 70;
+  const SHIHAIKA_LIMIT = 70;
   const ROSTER_1GUN_LIMIT = 31;
 
   const TEAMS_CONFIG = [
