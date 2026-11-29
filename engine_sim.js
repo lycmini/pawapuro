@@ -1,575 +1,754 @@
-// =========================================================================
-// 1. 143試合 (交流戦18試合・月曜移動日込) 日程ジェネレーター
-// =========================================================================
-function generate143Schedule(teams) {
-  const cIds = teams.filter(t => t.lg === 'C').map(t => t.id);
-  const pIds = teams.filter(t => t.lg === 'P').map(t => t.id);
+/* =========================================================================
+   パワプロペナント 2026 — リアル投打・守備指標(零和)・WAR・日程・状態エンジン
+   ========================================================================= */
 
-  function circleRounds(ids) {
-    const arr = [...ids], rounds = [];
-    for (let r = 0; r < 5; r++) {
-      const pairs = [];
-      for (let i = 0; i < 3; i++) pairs.push([arr[i], arr[5 - i]]);
-      rounds.push(pairs);
-      arr.splice(1, 0, arr.pop());
-    }
-    return rounds;
+// 守備位置補正（150試合=1350イニング基準・FanGraphs/DeltaGraphs準拠）
+const POS_ADJ_1350 = {
+  C: 12.5, SS: 7.5, "2B": 2.5, CF: 2.5, "3B": 2.5,
+  RF: -7.5, LF: -7.5, "1B": -12.5, DH: -17.5
+};
+
+const ALL_POS_LIST = ["C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH"];
+
+// 調子・ノリノリ・スランプ・成績不振の総合補正値
+function getCondMod(p) {
+  let mod = (p.cond - 3) * 6; // 1:-12, 2:-6, 3:0, 4:+6, 5:+12
+  if (p.status === "NORI")   mod += 10;
+  if (p.status === "SLUMP")  mod -= 10;
+  if (p.status === "FUSHIN") mod -= 7;
+  return mod;
+}
+
+// 守備適性による実効守備力（無適性Gは大幅ペナルティ）
+function getEffectiveFielding(p, playPos) {
+  if (playPos === "DH") return 0;
+  const apt = (p.posApt && p.posApt[playPos]) || (p.pos === playPos ? "◎" : "G");
+  let pen = 0;
+  if (apt === "◎" || apt === "A") pen = 0;
+  else if (apt === "B") pen = -4;
+  else if (apt === "C") pen = -9;
+  else if (apt === "D") pen = -16;
+  else if (apt === "E") pen = -24;
+  else pen = -34; // 無適性G（素人守備）
+  return {
+    apt,
+    fld: Math.max(15, p.fld + pen),
+    err: Math.max(15, p.err + Math.round(pen * 0.85)),
+    arm: Math.max(20, p.arm + Math.round(pen * 0.4))
+  };
+}
+
+// 現代棒球科學（Sabermetric）による自動打順編成（1番高OBP・2番最強打者・守位保護ロック）
+function buildSabermetricLineup(teamPlayers, prevLineup = null) {
+  const activeBats = teamPlayers.filter(p => !p.isPit && p.is1Gun && !p.isIkusei);
+  const lockedMap = {};
+  if (prevLineup) {
+    prevLineup.forEach((slot, idx) => {
+      const pl = activeBats.find(x => x.id === slot.id);
+      if (pl && pl.locked) lockedMap[idx] = { id: pl.id, pos: slot.pos };
+    });
   }
-  const cBase = circleRounds(cIds), pBase = circleRounds(pIds);
-  const gameDays = [];
 
-  function pushSeries(cP, pP, len, flip) {
-    for (let g = 0; g < len; g++) {
-      const matches = [];
-      cP.forEach(([a, b], i) => {
-        const home = ((i + flip) % 2 === 0) ? a : b;
-        matches.push({ home, away: home === a ? b : a, played: false, hs: 0, as: 0, inter: false });
-      });
-      pP.forEach(([a, b], i) => {
-        const home = ((i + flip) % 2 === 0) ? a : b;
-        matches.push({ home, away: home === a ? b : a, played: false, hs: 0, as: 0, inter: false });
-      });
-      gameDays.push(matches);
-    }
+  // 総合攻撃評価（wOBA期待値）
+  const offScore = p => p.mt * 1.15 + p.pw * 1.05 + p.eye * 0.95 + (p.toku.includes("アーチスト") ? 14 : 0) + (p.toku.includes("安打製造機") ? 14 : 0) + (p.toku.includes("選球眼") ? 10 : 0) + getCondMod(p) * 0.4;
+  const obpScore = p => p.mt * 1.1 + p.eye * 1.45 + p.sp * 0.35 + (p.toku.includes("選球眼") ? 14 : 0);
+
+  const usedIds = new Set(Object.values(lockedMap).map(x => x.id));
+  const usedPos = new Set(Object.values(lockedMap).map(x => x.pos));
+  const chosen = []; // { player, pos }
+
+  Object.values(lockedMap).forEach(x => {
+    const pl = activeBats.find(p => p.id === x.id);
+    if (pl) chosen.push({ player: pl, pos: x.pos });
+  });
+
+  // 重要守備位置（C, SS, CF, 2B, 3B, RF, LF, 1B, DH）の順に守位保護しながら最適野手を選出
+  const fillOrder = ["C", "SS", "CF", "2B", "3B", "RF", "LF", "1B", "DH"];
+  fillOrder.forEach(pos => {
+    if (usedPos.has(pos)) return;
+    const cands = activeBats.filter(p => !usedIds.has(p.id));
+    if (!cands.length) return;
+    cands.sort((a, b) => {
+      const scorePos = (p) => {
+        if (pos === "DH") return offScore(p);
+        const ef = getEffectiveFielding(p, pos);
+        const defWeight = (pos === "C" || pos === "SS" || pos === "CF" || pos === "2B") ? 1.35 : 0.65;
+        const noAptPen = ef.apt === "G" ? -180 : 0;
+        return offScore(p) + ef.fld * defWeight + noAptPen;
+      };
+      return scorePos(b) - scorePos(a);
+    });
+    const pick = cands[0];
+    usedIds.add(pick.id);
+    usedPos.add(pos);
+    chosen.push({ player: pick, pos });
+  });
+
+  // 現代野球科学オーダー配置：
+  // 2番＝最強打者、1番＝最高OBP、3番・4番＝次点強打者＆長打、5〜9番＝攻撃力順
+  const unlocked = chosen.filter(c => !Object.values(lockedMap).some(l => l.id === c.player.id));
+  const result = new Array(9).fill(null);
+  Object.keys(lockedMap).forEach(idx => {
+    const l = lockedMap[idx];
+    result[Number(idx)] = { id: l.id, pos: l.pos };
+  });
+
+  const takeBest = (fn) => {
+    if (!unlocked.length) return null;
+    unlocked.sort((a, b) => fn(b.player) - fn(a.player));
+    const item = unlocked.shift();
+    return { id: item.player.id, pos: item.pos };
+  };
+
+  if (!result[1]) result[1] = takeBest(offScore); // 2番：チーム最強打者
+  if (!result[0]) result[0] = takeBest(obpScore); // 1番：最高出塁率
+  if (!result[3]) result[3] = takeBest(p => p.pw * 1.45 + p.mt * 0.85 + (p.toku.includes("チャンスA") ? 12 : 0)); // 4番：最強長打
+  if (!result[2]) result[2] = takeBest(offScore); // 3番：総合強打
+  for (let i = 0; i < 9; i++) {
+    if (!result[i]) result[i] = takeBest(offScore);
   }
+  return result.filter(Boolean);
+}
 
-  for (let cyc = 0; cyc < 4; cyc++) for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 3, cyc);
-  // 交流戦 18試合
-  for (let r = 0; r < 6; r++) {
-    for (let g = 0; g < 3; g++) {
-      const matches = [];
-      for (let i = 0; i < 6; i++) {
-        const cT = cIds[i], pT = pIds[(i + r) % 6];
-        const home = (r % 2 === 0) ? cT : pT;
-        matches.push({ home, away: home === cT ? pT : cT, played: false, hs: 0, as: 0, inter: true });
+// 厳格6人先発ローテーション構築
+function buildRotation6(teamPlayers) {
+  const sps = teamPlayers.filter(p => p.isPit && p.is1Gun && !p.isIkusei && p.role === "SP");
+  sps.sort((a, b) => (b.vel + b.ctrl + b.stam) - (a.vel + a.ctrl + a.stam));
+  return sps.slice(0, 6).map(p => p.id);
+}
+
+// 143試合 NPB正規12球場スケジュール生成（4年周期・五輪年は2021年式7〜8月中断）
+function generateNPBSchedule(year) {
+  const cTeams = TEAMS_META.filter(t => t.lg === "C").map(t => t.id);
+  const pTeams = TEAMS_META.filter(t => t.lg === "P").map(t => t.id);
+  const isOlympicYear = (year % 4 === 0); // 2028, 2032...
+
+  const startDate = new Date(year, 2, 27); // 3月27日開幕
+  const days = [];
+  let cur = new Date(startDate);
+
+  // 対戦カード生成ヘルパー（3連戦×各カード）
+  const seriesQueue = [];
+  // リーグ内戦（各カード25試合前後→計125試合）
+  const cPairs = [[0,1],[2,3],[4,5], [0,2],[1,4],[3,5], [0,3],[1,5],[2,4], [0,4],[1,3],[2,5], [0,5],[1,2],[3,4]];
+  for (let round = 0; round < 8; round++) {
+    for (let s = 0; s < 5; s++) {
+      const grp = [];
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = cPairs[s * 3 + k];
+        const flip = (round % 2 === 1);
+        grp.push({ a: flip ? cTeams[b] : cTeams[a], h: flip ? cTeams[a] : cTeams[b], type: "LG" });
+        grp.push({ a: flip ? pTeams[b] : pTeams[a], h: flip ? pTeams[a] : pTeams[b], type: "LG" });
       }
-      gameDays.push(matches);
+      seriesQueue.push({ len: (round === 7 && s >= 3) ? 2 : 3, games: grp });
     }
   }
-  for (let cyc = 4; cyc < 8; cyc++) for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 3, cyc);
-  for (let r = 0; r < 5; r++) pushSeries(cBase[r], pBase[r], 1, 8);
 
-  const calendar = [];
-  const cur = new Date(2026, 2, 27);
-  const wdays = ['日','月','火','水','木','金','土'];
-  let idx = 0;
-  while (idx < gameDays.length) {
-    const dow = cur.getDay();
-    const dateLabel = `${cur.getMonth()+1}月${cur.getDate()}日(${wdays[dow]})`;
-    if (dow === 1) calendar.push({ dateLabel, isOffDay: true, matches: [] });
-    else calendar.push({ dateLabel, isOffDay: false, matches: gameDays[idx++] });
+  // セ・パ交流戦（18試合＝6カード×3連戦）
+  const interSeries = [];
+  for (let s = 0; s < 6; s++) {
+    const grp = [];
+    for (let i = 0; i < 6; i++) {
+      const ct = cTeams[i], pt = pTeams[(i + s) % 6];
+      const flip = (s % 2 === 1);
+      grp.push({ a: flip ? pt : ct, h: flip ? ct : pt, type: "IL" });
+    }
+    interSeries.push({ len: 3, games: grp });
+  }
+
+  // 交流戦を5月下旬（17カード目付近）に挿入
+  seriesQueue.splice(17, 0, ...interSeries);
+
+  let sqIdx = 0, sqDay = 0;
+  let allStarDone = false, olyDone = false;
+
+  while (sqIdx < seriesQueue.length) {
+    const m = cur.getMonth() + 1;
+    const d = cur.getDate();
+    const dow = cur.getDay(); // 0:日 1:月
+    const iso = `${year}/${String(m).padStart(2,"0")}/${String(d).padStart(2,"0")}`;
+    const dowJa = ["日","月","火","水","木","金","土"][dow];
+
+    // 五輪年（2021年方式：7/19〜8/12の約3週間リーグ中断）
+    if (isOlympicYear && ((m === 7 && d >= 19) || (m === 8 && d <= 12))) {
+      days.push({ date: iso, dow: dowJa, isOff: true, event: (!olyDone && m === 7 && d === 24) ? "OLYMPIC" : "OLY_BREAK", games: [] });
+      if (m === 7 && d === 24) olyDone = true;
+      cur.setDate(cur.getDate() + 1);
+      continue;
+    }
+
+    // オールスター休み（7月中旬の4日間）
+    if (!allStarDone && m === 7 && d >= 15 && d <= 18) {
+      days.push({ date: iso, dow: dowJa, isOff: true, event: d === 16 ? "ALLSTAR" : "AS_BREAK", games: [] });
+      if (d === 18) allStarDone = true;
+      cur.setDate(cur.getDate() + 1);
+      continue;
+    }
+
+    // 月曜日は原則移動日（休養日）
+    if (dow === 1) {
+      days.push({ date: iso, dow: dowJa, isOff: true, event: null, games: [] });
+      cur.setDate(cur.getDate() + 1);
+      continue;
+    }
+
+    const curSer = seriesQueue[sqIdx];
+    const dayGames = curSer.games.map(g => {
+      const hMeta = TEAMS_META.find(t => t.id === g.h);
+      return { a: g.a, h: g.h, type: g.type, stadium: hMeta.stadium, played: false, aR: 0, hR: 0 };
+    });
+    days.push({ date: iso, dow: dowJa, isOff: false, event: null, games: dayGames });
+
+    sqDay++;
+    if (sqDay >= curSer.len) { sqIdx++; sqDay = 0; }
     cur.setDate(cur.getDate() + 1);
   }
-  return calendar;
+  return days;
 }
 
-// =========================================================================
-// 2. 逐球シミュレーションエンジン (打撃バランス・青赤特・守備指標完全連動)
-// =========================================================================
-function pickAutoSP(team) {
-  const sps = team.players.filter(p => p.isPitcher && p.role === 'SP');
-  const pool = sps.length ? sps : team.players.filter(p => p.isPitcher);
-  return [...pool].sort((a, b) => (b.curStam / b.stam) - (a.curStam / a.stam))[0];
+// 守備位置別バケット取得
+function getDefBucket(p, pos) {
+  if (!p.stats.defByPos[pos]) {
+    p.stats.defByPos[pos] = { inn: 0, po: 0, a: 0, e: 0, rngR: 0, errR: 0, dpr: 0, arm: 0, frm: 0, blk: 0 };
+  }
+  return p.stats.defByPos[pos];
 }
 
-function simulateFullGame(matchItem, customOrder = null, customSpId = null) {
-  const homeT = getTeam(matchItem.home);
-  const awayT = getTeam(matchItem.away);
-  const useDH = (homeT.lg === 'P');
+// 動的球種選択（カウント・打者特性で割合が毎回変動）
+function pickDynamicPitch(pit, balls, strikes, batter) {
+  const list = pit.pitches;
+  if (!list || !list.length) return { name: "ストレート", vel: 72, ctrl: pit.ctrl, lv: 3 };
+  const weights = list.map((pt, idx) => {
+    let w = idx === 0 ? 44 : (14 + pt.lv * 4);
+    // カウント不利（ボール先行）はストレート増加
+    if (balls >= 2 && strikes < 2) w *= (idx === 0 ? 1.55 : 0.72);
+    // 2ストライク追い込みは変化球（特に落ちる球）増加
+    if (strikes === 2) w *= (idx === 0 ? 0.65 : (pt.dir === "D" ? 1.65 : 1.3));
+    // 強打者相手は変化球多め
+    if (batter.pw >= 80 && idx > 0) w *= 1.15;
+    return Math.max(4, w);
+  });
+  const total = weights.reduce((s, x) => s + x, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < list.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return list[i];
+  }
+  return list[0];
+}
 
-  function setupSide(team) {
-    const isMe = (team.id === state.userTeamId);
-    const atkPlan = isMe ? state.saihai.atkPlan : 'BAL';
-    const pitPlan = isMe ? state.saihai.pitPlan : 'EQ';
+// 1試合シミュレーション（DH制固定・6人輪值＆中継ぎ連投制限・動的球種・零和守備指標）
+function simulateGame(game, state, forcedSpId = null) {
+  const getTeamBats = (tid) => {
+    const tObj = state.teams[tid];
+    return tObj.lineup.map(slot => ({
+      p: state.players.find(x => x.id === slot.id),
+      pos: slot.pos
+    })).filter(x => x.p);
+  };
 
-    let batters;
-    if (isMe && (customOrder || state.userLineupIds.length >= 9)) {
-      const ids = customOrder || state.userLineupIds;
-      batters = ids.map(id => team.players.find(p => p.id === id)).filter(Boolean);
-    } else {
-      batters = team.players.filter(p => !p.isPitcher).slice(0, 9);
+  const pickSP = (tid, forceId) => {
+    const tObj = state.teams[tid];
+    if (forceId) {
+      const fp = state.players.find(x => x.id === forceId);
+      if (fp) return fp;
     }
-    const sp = (isMe && customSpId) ? team.players.find(p => p.id === customSpId) : pickAutoSP(team);
-    const rps = team.players.filter(p => p.isPitcher && p.role === 'RP').sort((a, b) => b.curStam - a.curStam);
-    const cp = team.players.filter(p => p.isPitcher && p.role === 'CP').sort((a, b) => b.curStam - a.curStam)[0] || rps[0] || sp;
+    // 厳格6人ローテーション順番で登板（中6日基準）
+    const rot = tObj.rotation6;
+    for (let k = 0; k < rot.length; k++) {
+      const idx = (tObj.rotPtr + k) % rot.length;
+      const cand = state.players.find(x => x.id === rot[idx]);
+      if (cand && cand.restDays >= (tObj.tactics.rotInterval - 1)) {
+        tObj.rotPtr = (idx + 1) % rot.length;
+        return cand;
+      }
+    }
+    const fb = state.players.find(x => x.id === rot[tObj.rotPtr % rot.length]) || state.players.find(x => x.teamId === tid && x.isPit && x.is1Gun);
+    tObj.rotPtr = (tObj.rotPtr + 1) % Math.max(1, rot.length);
+    return fb;
+  };
 
-    const lineup = useDH ? batters.slice(0, 9) : [...batters.slice(0, 8), sp];
-    const hasMood = lineup.some(p => p.abs.includes('MOOD'));
-
-    // 守備位置マップ構築 (TZR/RngR/DPR/ARM/ErrR/FRM/BLK を個人へ正確に配分)
-    const fielders = {};
-    const posOrder = ['捕','一','二','三','遊','左','中','右'];
-    const fieldBatters = lineup.slice(0, 8);
-    posOrder.forEach((pos, idx) => {
-      fielders[pos] = fieldBatters.find(p => p.pos === pos) || fieldBatters[idx % fieldBatters.length];
+  const pickReliever = (tid, inning, diff, usedIds) => {
+    const tObj = state.teams[tid];
+    const no3 = tObj.tactics.no3Consec;
+    const rps = state.players.filter(x => x.teamId === tid && x.isPit && x.is1Gun && !x.isIkusei && x.role !== "SP" && !usedIds.has(x.id));
+    const avail = rps.filter(x => {
+      if (no3 && x.recentPitches[0] > 0 && x.recentPitches[1] > 0) return false; // 3連投回避
+      return x.curStam >= 14;
     });
-    const catcher = fielders['捕'] || fieldBatters[0];
+    const pool = avail.length ? avail : rps;
+    if (!pool.length) return null;
 
-    const batBox = new Map();
-    lineup.forEach(p => batBox.set(p.id, { p, ab:0, h:0, hr:0, rbi:0, bb:0, so:0 }));
-    const pitBox = new Map();
-    const regPit = (p) => { if (!pitBox.has(p.id)) pitBox.set(p.id, { p, outs:0, pitches:0, h:0, hr:0, so:0, bb:0, r:0, er:0 }); };
-    regPit(sp);
-
-    return { team, atkPlan, pitPlan, lineup, sp, rps, cp, curP: sp, rpIdx: 0, batIdx: 0,
-      hasMood, fielders, catcher, batBox, pitBox, regPit, hits: 0, errs: 0, ranchoActive: false };
-  }
-
-  const away = setupSide(awayT);
-  const home = setupSide(homeT);
-  const scoresA = [], scoresH = [], hrLogs = [];
-
-  function selectPitch(pitcher, balls, strikes) {
-    const weights = pitcher.pitches.map(pt => {
-      let w = pt.use;
-      if (strikes === 2 && pt.lv >= 4) w *= 1.45;
-      if (balls >= 3 && pt.lv <= 2) w *= 1.55;
-      return w;
-    });
-    const total = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * total;
-    for (let i = 0; i < pitcher.pitches.length; i++) {
-      r -= weights[i];
-      if (r <= 0) return pitcher.pitches[i];
+    // 勝利の方程式（9回リード3点以内＝守護神CL、7〜8回リード＝セットアッパーSU）
+    if (inning >= 9 && diff > 0 && diff <= 3) {
+      const cl = pool.find(x => x.role === "CL");
+      if (cl) return cl;
     }
-    return pitcher.pitches[0];
-  }
+    if (inning >= 7 && diff >= 0 && diff <= 4) {
+      const su = pool.find(x => x.role === "SU");
+      if (su) return su;
+    }
+    return pool.sort((a, b) => b.curStam - a.curStam)[0];
+  };
 
-  function addDefOuts(def, n) {
-    Object.values(def.fielders).forEach(f => { f.stats.defOuts += n; });
-    def.curP.stats.defOuts += n;
-  }
+  const aBats = getTeamBats(game.a);
+  const hBats = getTeamBats(game.h);
+  const aSP = pickSP(game.a, game.a === state.myTeam ? forcedSpId : null);
+  const hSP = pickSP(game.h, game.h === state.myTeam ? forcedSpId : null);
 
-  function simAtBat(off, def, bases, outs, inning) {
-    const batter = off.lineup[off.batIdx % off.lineup.length];
-    if (!off.batBox.has(batter.id)) off.batBox.set(batter.id, { p:batter, ab:0, h:0, hr:0, rbi:0, bb:0, so:0 });
-    const bBox = off.batBox.get(batter.id);
-    const pitcher = def.curP;
-    const pBox = def.pitBox.get(pitcher.id);
-    const catcher = def.catcher;
+  // Box Score 集計用
+  const box = {
+    aLine: [], hLine: [], aR: 0, hR: 0, aH: 0, hH: 0, aE: 0, hE: 0,
+    aBat: aBats.map(b => ({ id: b.p.id, name: b.p.name, pos: b.pos, ab: 0, h: 0, hr: 0, rbi: 0, bb: 0, so: 0 })),
+    hBat: hBats.map(b => ({ id: b.p.id, name: b.p.name, pos: b.pos, ab: 0, h: 0, hr: 0, rbi: 0, bb: 0, so: 0 })),
+    aPit: [], hPit: [], hrLog: []
+  };
 
-    // 盗塁企図判定 (一塁走者あり・二塁空き)
-    if (bases[0] && !bases[1] && outs < 2) {
-      const runner = bases[0];
-      const mobBoost = off.atkPlan === 'MOB' ? 0.08 : 0;
-      const attemptProb = runner.spd >= 72 ? ((runner.spd - 65) * 0.008 + mobBoost) : 0;
-      if (Math.random() < attemptProb) {
-        const expSB = 0.72;
-        const actualProb = Math.min(0.92, Math.max(0.35, 0.72 + (runner.spd - catcher.arm) * 0.006));
-        if (Math.random() < actualProb) {
-          bases[1] = runner; bases[0] = null; runner.stats.sb++;
-          catcher.stats.armR += (expSB - 1) * 0.42;
-        } else {
-          bases[0] = null; runner.stats.cs++;
-          pitcher.stats.outs++; pBox.outs++; addDefOuts(def, 1);
-          catcher.stats.armR += expSB * 0.42;
-          return { runs: 0, newOuts: 1 };
+  aBats.forEach(b => b.p.stats.g++);
+  hBats.forEach(b => b.p.stats.g++);
+
+  const initPitBox = (p, isStart) => {
+    p.stats.pg++;
+    if (isStart) { p.stats.gs++; p.restDays = 0; }
+    return { p, id: p.id, name: p.name, outs: 0, h: 0, hr: 0, bb: 0, so: 0, er: 0, pitches: 0, dec: "" };
+  };
+
+  const aUsedP = new Set([aSP.id]);
+  const hUsedP = new Set([hSP.id]);
+  let aCurP = initPitBox(aSP, true);
+  let hCurP = initPitBox(hSP, true);
+  box.aPit.push(aCurP);
+  box.hPit.push(hCurP);
+
+  let aIdx = 0, hIdx = 0;
+
+  // 1イニング半イニング処理
+  const playHalf = (offTid, defTid, offBats, defBats, offBoxBat, curPitObj, usedPSet, pitBoxArr, inning, isBottom) => {
+    let outs = 0, runs = 0;
+    let bases = [null, null, null]; // 1B, 2B, 3B
+    const defTactics = state.teams[defTid].tactics;
+    const offTactics = state.teams[offTid].tactics;
+
+    // 守備陣マップ
+    const defMap = {};
+    defBats.forEach(b => { defMap[b.pos] = b.p; });
+    const catcher = defMap["C"] || defBats[0].p;
+
+    // 継投チェック
+    const checkRelief = () => {
+      const pit = curPitObj.p;
+      const limitP = defTactics.pitPlan === "ACE" ? 116 : defTactics.pitPlan === "EARLY" ? 86 : 100;
+      const needHook = (pit.role === "SP" && (curPitObj.pitches >= limitP || pit.curStam <= pit.stam * 0.22 || curPitObj.er >= 6)) ||
+                       (pit.role !== "SP" && (curPitObj.pitches >= 26 || curPitObj.outs >= 3));
+      if (needHook) {
+        const diff = isBottom ? (box.hR - box.aR) : (box.aR - box.hR);
+        const nxt = pickReliever(defTid, inning, -diff, usedPSet);
+        if (nxt) {
+          usedPSet.add(nxt.id);
+          curPitObj = initPitBox(nxt, false);
+          pitBoxArr.push(curPitObj);
         }
       }
-    }
+    };
 
-    const runnersOn = bases.filter(Boolean).length;
-    const risp = Boolean(bases[1] || bases[2]);
-    const isLeftP = (pitcher.hand[0] === '左');
+    while (outs < 3) {
+      checkRelief();
+      const pit = curPitObj.p;
+      const bIdx = isBottom ? (hIdx % 9) : (aIdx % 9);
+      if (isBottom) hIdx++; else aIdx++;
+      const batSlot = offBats[bIdx];
+      const bat = batSlot.p;
+      const bRow = offBoxBat[bIdx];
 
-    // 野手基礎値＋青赤特補正
-    let bCon = batter.con + (off.hasMood ? 3 : 0);
-    let bPow = batter.pow + (off.hasMood ? 3 : 0);
-    let bDisc = batter.disc;
-    if (risp && batter.abs.includes('CH_A')) { bCon += 12; bPow += 10; }
-    if (risp && batter.abs.includes('CH_B')) { bCon += 6; bPow += 5; }
-    if (risp && batter.abs.includes('CH_F')) { bCon -= 10; bPow -= 6; }
-    if (isLeftP && batter.abs.includes('L_A')) { bCon += 10; bPow += 8; }
-    if (isLeftP && batter.abs.includes('L_B')) { bCon += 5; bPow += 4; }
-    if (isLeftP && batter.abs.includes('L_F')) { bCon -= 9; bPow -= 5; }
-    if (batter.abs.includes('AVEH')) bCon += 6;
-    if (batter.abs.includes('HITM')) bCon += 10;
-    if (batter.abs.includes('EYE')) bDisc += 10;
-
-    // 攻撃采配方針
-    if (off.atkPlan === 'AGG') { bPow += 4; bDisc -= 6; }
-    if (off.atkPlan === 'PAT') { bDisc += 8; bPow -= 2; }
-
-    // 投手・捕手補正
-    let pPowMod = 0, pCtrlMod = 0;
-    if (risp && pitcher.abs.includes('PIN_A')) { pPowMod += 9; pCtrlMod += 9; }
-    if (risp && pitcher.abs.includes('PIN_B')) { pPowMod += 5; pCtrlMod += 5; }
-    if (risp && pitcher.abs.includes('PIN_F')) { pPowMod -= 8; pCtrlMod -= 8; }
-    if (catcher.abs.includes('CAT_A')) { pCtrlMod += 5; pPowMod += 3; }
-    if (catcher.abs.includes('CAT_B')) { pCtrlMod += 3; pPowMod += 2; }
-    if (catcher.abs.includes('CAT_F')) { pCtrlMod -= 5; pPowMod -= 3; }
-    if (batter.abs.includes('INTM')) { pCtrlMod -= 9; pPowMod -= 6; }
-    if (def.ranchoActive) { pCtrlMod -= 14; pPowMod -= 7; }
-
-    // 厳格疲労ペナルティ
-    const stamRatio = pitcher.curStam / pitcher.stam;
-    if (stamRatio < 0.32) {
-      const deficit = (0.32 - stamRatio) / 0.32;
-      pPowMod -= 18 * deficit;
-      pCtrlMod -= 22 * deficit;
-    }
-
-    let balls = 0, strikes = 0, prevCode = '', atBatDone = false, runs = 0, newOuts = 0;
-
-    while (!atBatDone) {
-      const pitch = selectPitch(pitcher, balls, strikes);
-      pitcher.stats.pitches++; pBox.pitches++;
-      pitcher.curStam = Math.max(0, pitcher.curStam - (pitcher.abs.includes('IRON') ? 0.62 : 0.74));
-
-      const isFast = (pitch.code === 'S' || pitch.code === 'TS');
-      const isSlowToggle = (prevCode && ((prevCode === 'S' && !isFast) || (prevCode !== 'S' && isFast)));
-      prevCode = pitch.code;
-
-      let effCtrl = (pitch.ctrl * 0.6 + pitcher.ctrl * 0.4) + pCtrlMod;
-      let effPow = pitch.pow + pPowMod + (pitcher.vel - 148) * 0.38;
-      if (isFast && pitcher.abs.includes('NOBI_A')) effPow += 9;
-      if (isFast && pitcher.abs.includes('NOBI_B')) effPow += 4;
-      if (isSlowToggle && pitcher.abs.includes('SLOW')) effPow += 7;
-      if (pitcher.abs.includes('CTRL_M')) effCtrl += 9;
-      if (balls >= 2 && pitcher.abs.includes('WALK_R')) effCtrl -= 11;
-
-      const curCon = bCon + (strikes === 0 && batter.abs.includes('FIRST') ? 10 : 0);
-      const curPow = bPow + (strikes === 0 && batter.abs.includes('FIRST') ? 8 : 0);
-
-      // 1. ゾーン判定 (境界球で捕手FRM発動)
-      const zoneBase = 0.51 + (effCtrl - 58) * 0.0024 + (balls >= 3 ? 0.09 : 0) - (strikes === 2 ? 0.05 : 0) + (pitcher.abs.includes('CTRL_M') ? 0.04 : 0);
-      const rollZ = Math.random();
-      const inZone = rollZ < Math.min(0.74, Math.max(0.42, zoneBase));
-      const isBorderline = Math.abs(rollZ - zoneBase) < 0.075;
-
-      // 2. 低めワンバウンド球 -> 捕手ブロッキング(BLK)判定
-      if (!inZone && runnersOn > 0 && ['FK','SP','CV','SC'].includes(pitch.code) && Math.random() < 0.065) {
-        const avgWP = 0.060;
-        const wpProb = Math.max(0.012, avgWP - (catcher.blk - 55) * 0.0012);
-        if (Math.random() < wpProb) {
-          // 暴投/捕逸で走者進塁
-          for (let i = 2; i >= 0; i--) {
-            if (bases[i]) {
-              if (i === 2) { bases[2].stats.r++; runs++; pitcher.stats.pr++; pBox.r++; }
-              else bases[i + 1] = bases[i];
-              bases[i] = null;
-            }
+      // 盗塁試行（1塁走者あり＆2塁空き）
+      if (bases[0] && !bases[1] && outs < 2) {
+        const rnr = bases[0];
+        const stProb = (rnr.sp >= 76 ? 0.13 : rnr.sp >= 68 ? 0.04 : 0.005) * (offTactics.steal === "HIGH" ? 1.5 : offTactics.steal === "LOW" ? 0.5 : 1.0);
+        if (Math.random() < stProb) {
+          const succP = Math.min(0.90, Math.max(0.45, 0.70 + (rnr.sp - catcher.arm) * 0.005 + (rnr.toku.includes("盗塁A") ? 0.1 : 0)));
+          if (Math.random() < succP) {
+            rnr.stats.sb++;
+            bases[1] = rnr; bases[0] = null;
+          } else {
+            rnr.stats.cs++;
+            bases[0] = null; outs++;
+            curPitObj.outs++; pit.stats.outs++;
+            getDefBucket(catcher, "C").a++;
+            if (outs >= 3) break;
           }
-          catcher.stats.blkR += (avgWP - 1) * 0.36;
-        } else {
-          catcher.stats.blkR += avgWP * 0.36;
         }
       }
 
-      // 3. 死球判定
-      if (!inZone && Math.random() < Math.max(0.0018, (70 - effCtrl) * 0.00014)) {
-        batter.stats.pa++; batter.stats.hbp++; pitcher.stats.phbp++;
-        runs += pushWalk(bases, batter);
-        atBatDone = true; break;
+      // 1打席の簡易逐球カウント進行（動的球種ログ記録＋捕手フレーミング零和）
+      const risp = !!(bases[1] || bases[2]);
+      const pMod = getCondMod(pit) + (risp && pit.toku.includes("対ピンチA") ? 10 : risp && pit.toku.includes("対ピンチB") ? 5 : 0);
+      const bMod = getCondMod(bat) + (risp && bat.toku.includes("チャンスA") ? 10 : risp && bat.toku.includes("チャンスB") ? 5 : risp && bat.toku.includes("チャンスF") ? -7 : 0);
+
+      // 決定球（動的選択）
+      const balls = Math.floor(Math.random() * 4);
+      const strikes = Math.floor(Math.random() * 3);
+      const pitch = pickDynamicPitch(pit, balls, strikes, bat);
+      const pitchesInPA = 2 + balls + strikes;
+      curPitObj.pitches += pitchesInPA;
+      pit.stats.pitchesThrown += pitchesInPA;
+      pit.curStam = Math.max(0, pit.curStam - pitchesInPA * 0.62);
+
+      // 球種ログ記録（今季成績で動的使用率％を算出）
+      if (!pit.stats.pitchLog[pitch.name]) pit.stats.pitchLog[pitch.name] = { n: 0, ab: 0, h: 0, whiff: 0 };
+      pit.stats.pitchLog[pitch.name].n += pitchesInPA;
+
+      // 捕手フレーミング（FRM：基準68で零和）
+      const cFrmDelta = (catcher.frm - 68) * 0.0018;
+      if (Math.random() < 0.35) {
+        getDefBucket(catcher, "C").frm += (catcher.frm - 68) * 0.0022;
+      }
+      // 捕手ブロッキング（BLK：基準68で零和）
+      if ((bases[0] || bases[1] || bases[2]) && Math.random() < 0.05) {
+        const blkDelta = (catcher.err - 68) * 0.004;
+        getDefBucket(catcher, "C").blk += blkDelta;
       }
 
-      // 4. スイング判定
-      const kireChase = (!isFast && pitcher.abs.includes('KIRE')) ? 0.05 : 0;
-      const eyeRed = batter.abs.includes('EYE') ? 0.07 : 0;
-      const aggSwing = off.atkPlan === 'AGG' ? 0.06 : off.atkPlan === 'PAT' ? -0.05 : 0;
-      const swingProb = inZone
-        ? Math.min(0.88, Math.max(0.48, 0.66 + strikes * 0.07 - (balls === 3 ? 0.16 : 0) + aggSwing))
-        : Math.min(0.48, Math.max(0.12, 0.27 + (pitch.lv - 3) * 0.022 - (bDisc - 56) * 0.0028 + kireChase - eyeRed + (strikes === 2 ? 0.05 : 0) + aggSwing));
-      const swung = Math.random() < swingProb;
+      bat.stats.pa++;
 
-      if (!swung) {
-        let calledStrike = inZone;
-        if (isBorderline) {
-          const frmBonus = (catcher.frm - 55) * 0.0038 + (catcher.abs.includes('CAT_A') ? 0.06 : catcher.abs.includes('CAT_B') ? 0.03 : catcher.abs.includes('CAT_F') ? -0.06 : 0);
-          const strikeP = Math.min(0.85, Math.max(0.15, 0.50 + frmBonus));
-          calledStrike = Math.random() < strikeP;
-          catcher.stats.frmR += (calledStrike ? 0.50 : -0.50) * 0.125;
+      // 1) 四死球判定（NPB平均約8.2%）
+      const bbRate = Math.min(0.22, Math.max(0.025,
+        0.078 + (bat.eye - pit.ctrl) * 0.0014 - cFrmDelta +
+        (bat.toku.includes("選球眼") ? 0.032 : 0) + (pit.toku.includes("精密機械") ? -0.025 : 0) + (pit.toku.includes("四球") ? 0.028 : 0)
+      ));
+      if (Math.random() < bbRate) {
+        bat.stats.bb++; bRow.bb++;
+        pit.stats.bba++; curPitObj.bb++;
+        if (bases[0] && bases[1] && bases[2]) {
+          runs++; bases[2].stats.r++; bat.stats.rbi++; bRow.rbi++; pit.stats.er++; curPitObj.er++;
         }
-        if (calledStrike) {
-          strikes++;
-          if (strikes >= 3) {
-            batter.stats.pa++; batter.stats.ab++; batter.stats.so++; bBox.ab++; bBox.so++;
-            pitcher.stats.pso++; pitcher.stats.outs++; pBox.so++; pBox.outs++; addDefOuts(def, 1);
-            newOuts = 1; atBatDone = true;
-          }
+        if (bases[0] && bases[1]) bases[2] = bases[1];
+        if (bases[0]) bases[1] = bases[0];
+        bases[0] = bat;
+        continue;
+      }
+
+      // 2) 三振判定（NPB平均約19.5%）
+      const kRate = Math.min(0.42, Math.max(0.07,
+        0.195 + (pitch.vel + pMod * 0.6 - bat.mt - bMod * 0.5) * 0.0022 + cFrmDelta +
+        (pit.toku.includes("ドクターK") ? 0.05 : pit.toku.includes("奪三振") ? 0.028 : 0) +
+        (bat.toku.includes("三振") ? 0.045 : 0)
+      ));
+      bat.stats.ab++; bRow.ab++;
+      pit.stats.pitchLog[pitch.name].ab++;
+
+      if (Math.random() < kRate) {
+        bat.stats.so++; bRow.so++;
+        pit.stats.soa++; curPitObj.so++;
+        pit.stats.pitchLog[pitch.name].whiff++;
+        outs++; curPitObj.outs++; pit.stats.outs++;
+        getDefBucket(catcher, "C").po++;
+        continue;
+      }
+
+      // 3) 本塁打判定（NPB平均約2.6%）
+      const hrRate = Math.min(0.11, Math.max(0.003,
+        0.023 + (bat.pw + bMod * 0.6 - pitch.vel - pMod * 0.5) * 0.00075 +
+        (bat.tr >= 4 ? 0.012 : bat.tr === 1 ? -0.012 : 0) +
+        (bat.toku.includes("アーチスト") ? 0.018 : bat.toku.includes("パワーヒッター") ? 0.010 : 0) +
+        (pit.toku.includes("重い球") ? -0.007 : 0) + (pit.toku.includes("一発") ? 0.011 : 0)
+      ));
+      if (Math.random() < hrRate) {
+        bat.stats.h++; bat.stats.hr++; bRow.h++; bRow.hr++;
+        pit.stats.ha++; pit.stats.hra++; curPitObj.h++; curPitObj.hr++;
+        pit.stats.pitchLog[pitch.name].h++;
+        if (isBottom) box.hH++; else box.aH++;
+        let rScored = 1;
+        bases.forEach(r => { if (r) { r.stats.r++; rScored++; } });
+        bat.stats.r++;
+        bat.stats.rbi += rScored; bRow.rbi += rScored;
+        runs += rScored; pit.stats.er += rScored; curPitObj.er += rScored;
+        bases = [null, null, null];
+        box.hrLog.push(`${bat.name}(${inning}回)`);
+        continue;
+      }
+
+      // 4) インプレー打球（零和守備指標 RngR / ErrR / DPR / ARM の厳密計算）
+      const hitPosPool = ["1B", "2B", "3B", "SS", "SS", "2B", "LF", "CF", "CF", "RF"];
+      const zonePos = hitPosPool[Math.floor(Math.random() * hitPosPool.length)];
+      const fielder = defMap[zonePos] || defBats[0].p;
+      const ef = getEffectiveFielding(fielder, zonePos);
+      const defBkt = getDefBucket(fielder, zonePos);
+
+      // 基準守備力 68 で RngR 期待値が厳格に 0.0（零和）になる設計
+      const baseBipHitP = Math.min(0.42, Math.max(0.18,
+        0.295 + (bat.mt + bMod * 0.65 - pitch.vel * 0.55 - pMod * 0.4) * 0.0018 +
+        (bat.toku.includes("安打製造機") ? 0.032 : bat.toku.includes("アベレージヒッター") ? 0.018 : 0)
+      ));
+      const rngShift = (ef.fld - 68 + (fielder.toku.includes("守備職人") ? 6 : 0)) * 0.0022;
+      const actHitP = Math.min(0.48, Math.max(0.14, baseBipHitP - rngShift));
+
+      // 零和 RngR 記録（守備力68より高ければ平均で正、低ければ平均で負）
+      const isHit = Math.random() < actHitP;
+      if (!isHit) {
+        // 失策判定（基準捕球68で ErrR 零和）
+        const avgErrP = 0.016;
+        const actErrP = Math.max(0.003, avgErrP - (ef.err - 68) * 0.00055);
+        if (Math.random() < actErrP) {
+          defBkt.e++;
+          defBkt.errR -= 0.48; // 失策の失点価値
+          if (isBottom) box.aE++; else box.hE++;
+          if (bases[2]) { runs++; bases[2].stats.r++; }
+          bases[2] = bases[1]; bases[1] = bases[0]; bases[0] = bat;
+          continue;
         } else {
-          balls++;
-          if (balls >= 4) {
-            batter.stats.pa++; batter.stats.bb++; bBox.bb++; pitcher.stats.pbb++; pBox.bb++;
-            runs += pushWalk(bases, batter);
-            atBatDone = true;
+          defBkt.errR += avgErrP * 0.48; // 零和補正（平均捕球68で差し引き0）
+        }
+
+        // アウト処理（RngR は基準との差分のみ加算）
+        defBkt.rngR += rngShift * 0.58;
+        defBkt.po++;
+        outs++; curPitObj.outs++; pit.stats.outs++;
+
+        // 併殺打（DPR：内野ゴロ＆一塁走者あり＆基準68で零和）
+        if (bases[0] && outs < 3 && (zonePos === "SS" || zonePos === "2B" || zonePos === "3B")) {
+          const avgDP = 0.36;
+          const actDP = Math.min(0.60, Math.max(0.15, avgDP + (ef.fld - 68) * 0.003 + (bat.toku.includes("併殺") ? 0.08 : 0)));
+          if (Math.random() < actDP) {
+            outs++; curPitObj.outs++; pit.stats.outs++;
+            bat.stats.gdp++;
+            bases[0] = null;
+            defBkt.dpr += (1 - avgDP) * 0.38;
+          } else {
+            defBkt.dpr -= avgDP * 0.38;
           }
         }
       } else {
-        // 5. 空振り vs コンタクト
-        let whiff = inZone ? 0.145 : 0.43;
-        whiff += (effPow - curCon - 16) * 0.0029;
-        if (isFast && pitcher.abs.includes('NOBI_A')) whiff += 0.035;
-        if (!isFast && pitcher.abs.includes('KIRE')) whiff += 0.035;
-        if (isSlowToggle && pitcher.abs.includes('SLOW')) whiff += 0.035;
-        if (strikes === 2) {
-          if (pitcher.abs.includes('DORK')) whiff += 0.07;
-          else if (pitcher.abs.includes('K_UP')) whiff += 0.045;
-          if (batter.abs.includes('SO_R')) whiff += 0.09;
-          if (batter.abs.includes('NEBA')) whiff *= 0.78;
-        }
-        whiff = Math.min(0.72, Math.max(0.04, whiff));
+        // 安打（単打 / 二塁打 / 三塁打）
+        defBkt.rngR += rngShift * 0.58; // 期待値ベース零和
+        bat.stats.h++; bRow.h++;
+        pit.stats.ha++; curPitObj.h++;
+        pit.stats.pitchLog[pitch.name].h++;
+        if (isBottom) box.hH++; else box.aH++;
 
-        if (Math.random() < whiff) {
-          strikes++;
-          if (strikes >= 3) {
-            batter.stats.pa++; batter.stats.ab++; batter.stats.so++; bBox.ab++; bBox.so++;
-            pitcher.stats.pso++; pitcher.stats.outs++; pBox.so++; pBox.outs++; addDefOuts(def, 1);
-            newOuts = 1; atBatDone = true;
-          }
+        const xbhRoll = Math.random();
+        const is3B = xbhRoll < (0.012 + (bat.sp >= 80 ? 0.015 : 0));
+        const is2B = !is3B && xbhRoll < (0.18 + (bat.pw - 55) * 0.002);
+
+        let rScored = 0;
+        if (is3B) {
+          bat.stats.b3++;
+          bases.forEach(r => { if (r) { r.stats.r++; rScored++; } });
+          bases = [null, null, bat];
+        } else if (is2B) {
+          bat.stats.b2++;
+          if (bases[2]) { bases[2].stats.r++; rScored++; }
+          if (bases[1]) { bases[1].stats.r++; rScored++; }
+          bases[2] = bases[0]; bases[1] = bat; bases[0] = null;
         } else {
-          // ファウル判定
-          const foulP = 0.41 + (strikes === 2 && batter.abs.includes('NEBA') ? 0.14 : 0) + (off.atkPlan === 'PAT' ? 0.04 : 0);
-          if (Math.random() < foulP) {
-            if (strikes < 2) strikes++;
-          } else {
-            // 6. インプレー打球処理 (写実打撃バランス＋個人守備指標計算)
-            batter.stats.pa++; batter.stats.ab++; bBox.ab++;
-            const trajEff = batter.traj + (batter.abs.includes('ARCH') ? 0.5 : batter.abs.includes('POWH') ? 0.3 : 0);
-            let gbRate = Math.max(0.24, 0.54 - (trajEff - 1.5) * 0.09 + (pitcher.abs.includes('GB_P') ? 0.14 : 0));
-            let ldRate = 0.19 + (batter.abs.includes('LINE') ? 0.06 : 0);
-            const bbRoll = Math.random();
-            const bbType = bbRoll < gbRate ? 'GB' : bbRoll < gbRate + ldRate ? 'LD' : 'FB';
-
-            // 本塁打判定 (フライ時のみ)
-            let hrProb = 0;
-            if (bbType === 'FB') {
-              const effBpow = Math.max(20, curPow - (pitcher.abs.includes('HVY') ? 7 : 0));
-              const tMod = 0.55 + trajEff * 0.22;
-              let tokuM = 1.0;
-              if (batter.abs.includes('ARCH')) tokuM *= 1.40;
-              else if (batter.abs.includes('POWH')) tokuM *= 1.28;
-              if (batter.abs.includes('WIDE') && Math.random() < 0.5) tokuM *= 1.20;
-              if (batter.abs.includes('PULL') && Math.random() < 0.5) tokuM *= 1.22;
-              if (pitcher.abs.includes('NIGE')) tokuM *= 0.74;
-              if (pitcher.abs.includes('HVY')) tokuM *= 0.78;
-              if (pitcher.abs.includes('IPPATSU') && Math.random() < 0.35) tokuM *= 1.50;
-              hrProb = Math.min(0.32, (0.008 + ((effBpow / 100) ** 2.75) * 0.21 * tMod * tokuM) * (1 - (effPow - 72) * 0.0045));
-            }
-
-            if (Math.random() < hrProb) {
-              const hrRuns = 1 + runnersOn;
-              runs += hrRuns;
-              batter.stats.h++; batter.stats.hr++; batter.stats.rbi += hrRuns; batter.stats.r++;
-              bBox.h++; bBox.hr++; bBox.rbi += hrRuns;
-              bases.forEach(b => { if (b) b.stats.r++; });
-              bases[0] = bases[1] = bases[2] = null;
-              pitcher.stats.ph++; pitcher.stats.phr++; pitcher.stats.pr += hrRuns; pitcher.stats.per += hrRuns;
-              pBox.h++; pBox.hr++; pBox.r += hrRuns; pBox.er += hrRuns;
-              off.hits++;
-              hrLogs.push(`${batter.name}(${off.team.abbr}) ${inning}回${hrRuns>1?hrRuns+'ラン':'ソロ'}`);
+          // 単打（外野 ARM 送球抑止：基準68で零和）
+          if (bases[2]) { bases[2].stats.r++; rScored++; bases[2] = null; }
+          if (bases[1]) {
+            const isOF = (zonePos === "LF" || zonePos === "CF" || zonePos === "RF");
+            const armEff = isOF ? (ef.arm + (fielder.toku.includes("レーザービーム") ? 10 : 0) - 68) : 0;
+            const scoreP = Math.min(0.85, Math.max(0.30, 0.58 - armEff * 0.004 + (bases[1].sp - 65) * 0.003));
+            if (Math.random() < scoreP) {
+              bases[1].stats.r++; rScored++;
+              if (isOF) defBkt.arm -= 0.08 * (armEff < 0 ? 1.2 : 0.6);
             } else {
-              // 守備位置へ打球割当
-              const fPos = bbType === 'GB'
-                ? pick(['一','二','二','三','三','遊','遊','遊','投'])
-                : pick(['左','左','中','中','中','右','右','遊']);
-              const fielder = fPos === '投' ? pitcher : (def.fielders[fPos] || def.fielders['中']);
-
-              const baseHitP = bbType === 'GB' ? 0.225 : bbType === 'LD' ? 0.67 : 0.125;
-              const batHitBonus = (curCon - 55) * 0.0018 + (batter.abs.includes('HITM') ? 0.055 : batter.abs.includes('AVEH') ? 0.035 : 0)
-                + (batter.abs.includes('LINE') ? 0.020 : 0) + (bbType === 'GB' && batter.abs.includes('INHIT') ? 0.05 : 0);
-              const avgOutP = 1 - Math.min(0.85, Math.max(0.06, baseHitP + batHitBonus));
-              const fldSkill = (fielder.fld - 60) * 0.0028 + (fielder.abs.includes('DEF_M') ? 0.028 : 0);
-              const actOutP = Math.min(0.95, Math.max(0.10, avgOutP + fldSkill));
-
-              const isFieldedOut = Math.random() < actOutP;
-              // RngR (守備範囲得点) 累積
-              fielder.stats.rngR += ((isFieldedOut ? 1 : 0) - avgOutP) * 0.72;
-
-              if (!isFieldedOut) {
-                // 安打
-                const xbhR = Math.random();
-                let adv = 1;
-                const d2Prob = (bbType === 'LD' ? 0.34 : 0.16) + (curPow - 55) * 0.0018 + (batter.abs.includes('LINE') ? 0.06 : 0);
-                if (xbhR < 0.028 && batter.spd >= 76) { adv = 3; batter.stats.b3++; }
-                else if (xbhR < d2Prob && batter.traj >= 2) { adv = 2; batter.stats.b2++; }
-                batter.stats.h++; bBox.h++; pitcher.stats.ph++; pBox.h++; off.hits++;
-                const ofArm = ['左','中','右'].includes(fPos) ? fielder : def.fielders['中'];
-                const hitRuns = pushHit(bases, batter, adv, ofArm, off.atkPlan === 'MOB');
-                runs += hitRuns; batter.stats.rbi += hitRuns; bBox.rbi += hitRuns;
-                pitcher.stats.pr += hitRuns; pitcher.stats.per += hitRuns; pBox.r += hitRuns; pBox.er += hitRuns;
-              } else {
-                // 捕球エラー判定 (ErrR累積)
-                const avgErrP = 0.018;
-                const actErrP = Math.max(0.003, avgErrP - (fielder.cat - 60) * 0.00042);
-                const isErr = Math.random() < actErrP;
-                fielder.stats.errR += (avgErrP - (isErr ? 1 : 0)) * 0.55;
-
-                if (isErr) {
-                  fielder.stats.e++; def.errs++;
-                  const errRuns = pushHit(bases, batter, 1, def.fielders['中'], false);
-                  runs += errRuns; pitcher.stats.pr += errRuns; pBox.r += errRuns;
-                } else if (bbType === 'GB' && outs < 2 && bases[0]) {
-                  // 併殺判定 (DPR累積)
-                  const avgDP = 0.44;
-                  const dpProb = Math.min(0.78, Math.max(0.15, avgDP + (fielder.fld - 60) * 0.003 + (fielder.abs.includes('DEF_M') ? 0.05 : 0)
-                    - (batter.spd - 60) * 0.003 + (batter.abs.includes('GDP_R') ? 0.16 : 0)));
-                  const isDP = Math.random() < dpProb;
-                  if (['二','三','遊'].includes(fPos)) fielder.stats.dpr += ((isDP ? 1 : 0) - avgDP) * 0.65;
-                  if (isDP) {
-                    bases[0] = null; newOuts = 2; batter.stats.gdp++;
-                    pitcher.stats.outs += 2; pBox.outs += 2; addDefOuts(def, 2);
-                  } else {
-                    newOuts = 1; pitcher.stats.outs++; pBox.outs++; addDefOuts(def, 1);
-                  }
-                } else {
-                  newOuts = 1; pitcher.stats.outs++; pBox.outs++; addDefOuts(def, 1);
-                  if (bbType === 'FB' && outs < 2 && bases[2] && Math.random() < 0.45) {
-                    const ofF = ['左','中','右'].includes(fPos) ? fielder : def.fielders['中'];
-                    const holdProb = Math.min(0.45, Math.max(0.05, 0.18 + (ofF.arm - 60) * 0.004 + (ofF.abs.includes('LASER') ? 0.10 : 0)));
-                    if (Math.random() < holdProb) {
-                      ofF.stats.armR += 0.40;
-                    } else {
-                      ofF.stats.armR -= 0.08;
-                      bases[2].stats.r++; bases[2] = null; runs += 1;
-                      batter.stats.ab--; bBox.ab--; batter.stats.sf++; batter.stats.rbi++; bBox.rbi++;
-                      pitcher.stats.pr++; pitcher.stats.per++; pBox.r++; pBox.er++;
-                    }
-                  }
-                }
-              }
+              bases[2] = bases[1];
+              if (isOF) defBkt.arm += 0.08 * (armEff > 0 ? 1.2 : 0.6);
             }
-            atBatDone = true;
+            bases[1] = null;
           }
+          bases[1] = bases[0]; bases[0] = bat;
+        }
+        if (rScored > 0) {
+          runs += rScored; bat.stats.rbi += rScored; bRow.rbi += rScored;
+          pit.stats.er += rScored; curPitObj.er += rScored;
         }
       }
     }
-    off.batIdx++;
-    return { runs, newOuts };
-  }
 
-  function pushWalk(bases, batter) {
-    let r = 0;
-    if (bases[0] && bases[1] && bases[2]) { bases[2].stats.r++; r++; }
-    if (bases[0] && bases[1]) bases[2] = bases[1];
-    if (bases[0]) bases[1] = bases[0];
-    bases[0] = batter;
-    return r;
-  }
+    // 守備イニング加算（全9ポジション＋DH）
+    defBats.forEach(b => { getDefBucket(b.p, b.pos).inn += 1; });
 
-  function pushHit(bases, batter, adv, ofFielder, mob) {
-    let r = 0;
-    const armMod = (ofFielder.arm - 60) * 0.005 + (ofFielder.abs.includes('LASER') ? 0.10 : 0);
-    for (let i = 2; i >= 0; i--) {
-      if (bases[i]) {
-        let extra = 0;
-        if (adv === 1) {
-          const avgExtra = 0.28;
-          const actExtra = Math.min(0.65, Math.max(0.05, avgExtra + (bases[i].spd - 60) * 0.005 + (mob ? 0.08 : 0) - armMod));
-          if (Math.random() < actExtra) extra = 1;
-          ofFielder.stats.armR += (avgExtra - extra) * 0.38;
-        }
-        const d = i + adv + extra;
-        if (d >= 3) { bases[i].stats.r++; r++; } else bases[d] = bases[i];
-        bases[i] = null;
-      }
-    }
-    bases[adv - 1] = batter;
-    return r;
-  }
+    return { runs, curPitObj };
+  };
 
-  function checkPitchChange(def, inn, diff) {
-    const p = def.curP, pBox = def.pitBox.get(p.id);
-    const spLimitP = def.pitPlan === 'ACE' ? 118 : def.pitPlan === 'EARLY' ? 84 : 102;
-    const spLimitS = def.pitPlan === 'ACE' ? 0.15 : def.pitPlan === 'EARLY' ? 0.35 : 0.22;
-
-    if (p === def.sp && (p.curStam / p.stam < spLimitS || pBox.pitches >= spLimitP || (def.pitPlan === 'EQ' && inn >= 8 && pBox.pitches >= 82))) {
-      const next = (inn >= 9 && diff > 0 && diff <= 3 && def.cp) ? def.cp : def.rps[def.rpIdx % def.rps.length];
-      if (next && next !== p) { def.curP = next; def.rpIdx++; def.regPit(next); if (!useDH) def.lineup[8] = next; }
-    } else if (p !== def.sp && inn >= 9 && diff > 0 && diff <= 3 && def.cp && p !== def.cp) {
-      def.curP = def.cp; def.regPit(def.cp); if (!useDH) def.lineup[8] = def.cp;
-    } else if (p !== def.sp && pBox.pitches >= 26) {
-      const next = def.rps[def.rpIdx % def.rps.length];
-      if (next && next !== p) { def.curP = next; def.rpIdx++; def.regPit(next); if (!useDH) def.lineup[8] = next; }
-    }
-  }
-
-  let totalA = 0, totalH = 0;
+  // 最大12回（NPB公式ルール）
   for (let inn = 1; inn <= 12; inn++) {
-    // 乱調判定
-    home.ranchoActive = home.curP.abs.includes('RANCHO') && Math.random() < 0.15;
-    away.ranchoActive = away.curP.abs.includes('RANCHO') && Math.random() < 0.15;
+    const top = playHalf(game.a, game.h, aBats, hBats, box.aBat, hCurP, hUsedP, box.hPit, inn, false);
+    box.aLine.push(top.runs); box.aR += top.runs; hCurP = top.curPitObj;
 
-    checkPitchChange(home, inn, totalH - totalA);
-    let outs = 0, bases = [null, null, null], rTop = 0;
-    while (outs < 3) {
-      const res = simAtBat(away, home, bases, outs, inn);
-      rTop += res.runs; outs += res.newOuts;
-      if (outs < 3) checkPitchChange(home, inn, totalH - (totalA + rTop));
+    if (inn >= 9 && box.hR > box.aR) {
+      box.hLine.push("X");
+      break;
     }
-    scoresA.push(rTop); totalA += rTop;
-    if (inn >= 9 && totalH > totalA) { scoresH.push('X'); break; }
-
-    checkPitchChange(away, inn, totalA - totalH);
-    outs = 0; bases = [null, null, null]; let rBot = 0;
-    while (outs < 3) {
-      const res = simAtBat(home, away, bases, outs, inn);
-      rBot += res.runs; outs += res.newOuts;
-      if (inn >= 9 && totalH + rBot > totalA) break;
-      if (outs < 3) checkPitchChange(away, inn, totalA - (totalH + rBot));
-    }
-    scoresH.push(rBot); totalH += rBot;
-    if (inn >= 9 && totalA !== totalH) break;
+    const bot = playHalf(game.h, game.a, hBats, aBats, box.hBat, aCurP, aUsedP, box.aPit, inn, true);
+    box.hLine.push(bot.runs); box.hR += bot.runs; aCurP = bot.curPitObj;
+    if (inn >= 9 && box.aR !== box.hR) break;
   }
 
-  matchItem.played = true; matchItem.as = totalA; matchItem.hs = totalH;
-  away.batBox.forEach(v => v.p.stats.g++); home.batBox.forEach(v => v.p.stats.g++);
-  away.pitBox.forEach(v => { v.p.stats.pg++; if (v.p === away.sp) v.p.stats.gs++; });
-  home.pitBox.forEach(v => { v.p.stats.pg++; if (v.p === home.sp) v.p.stats.gs++; });
+  // 勝敗・セーブ記録
+  if (box.aR !== box.hR) {
+    const aWon = box.aR > box.hR;
+    const winPits = aWon ? box.aPit : box.hPit;
+    const losePits = aWon ? box.hPit : box.aPit;
+    const wp = (winPits[0].outs >= 15) ? winPits[0] : (winPits[1] || winPits[0]);
+    wp.p.stats.w++; wp.dec = "勝";
+    const lp = losePits[losePits.length - 1];
+    lp.p.stats.l++; lp.dec = "敗";
+    const lastW = winPits[winPits.length - 1];
+    if (lastW !== wp && Math.abs(box.aR - box.hR) <= 3) {
+      lastW.p.stats.sv++; lastW.dec = "S";
+    }
+    // 順位表加算
+    const wt = state.teams[aWon ? game.a : game.h];
+    const lt = state.teams[aWon ? game.h : game.a];
+    wt.w++; lt.l++;
+    wt.recent.unshift("○"); if (wt.recent.length > 5) wt.recent.pop();
+    lt.recent.unshift("●"); if (lt.recent.length > 5) lt.recent.pop();
+  } else {
+    state.teams[game.a].d++; state.teams[game.h].d++;
+    state.teams[game.a].recent.unshift("△"); if (state.teams[game.a].recent.length > 5) state.teams[game.a].recent.pop();
+    state.teams[game.h].recent.unshift("△"); if (state.teams[game.h].recent.length > 5) state.teams[game.h].recent.pop();
+  }
 
-  let winP = null, loseP = null, saveP = null;
-  if (totalA > totalH) {
-    awayT.w++; homeT.l++;
-    winP = away.pitBox.get(away.sp.id).outs >= 15 ? away.sp : away.curP; loseP = home.sp;
-    winP.stats.w++; loseP.stats.l++;
-    if (totalA - totalH <= 3 && away.curP !== winP) { saveP = away.curP; saveP.stats.sv++; }
-  } else if (totalH > totalA) {
-    homeT.w++; awayT.l++;
-    winP = home.pitBox.get(home.sp.id).outs >= 15 ? home.sp : home.curP; loseP = away.sp;
-    winP.stats.w++; loseP.stats.l++;
-    if (totalH - totalA <= 3 && home.curP !== winP) { saveP = home.curP; saveP.stats.sv++; }
-  } else { awayT.d++; homeT.d++; }
+  game.played = true; game.aR = box.aR; game.hR = box.hR;
 
-  const gateP = Math.round(900 + (homeT.w / (homeT.w + homeT.l || 1)) * 650 + (matchItem.inter ? 220 : 0));
-  homeT.funds += gateP;
+  // 試合後の調子・ノリノリ・スランプ更新
+  [...box.aBat, ...box.hBat].forEach(r => {
+    const p = state.players.find(x => x.id === r.id);
+    if (!p) return;
+    if (r.h >= 1) { p.streakHit++; p.streakNoHit = 0; }
+    else if (r.ab >= 3) { p.streakNoHit += r.ab; p.streakHit = 0; }
+    if (r.h >= 3 && r.rbi >= 3 && p.status !== "NORI") {
+      p.status = "NORI"; p.statusDays = 10; p.cond = 5;
+      if (p.teamId === state.myTeam) state.news = `🔥 ${p.name}が猛打賞の活躍で「ノリノリ」状態に突入！`;
+    } else if (p.streakNoHit >= 16 && p.status !== "SLUMP") {
+      p.status = "SLUMP"; p.statusDays = 10; p.cond = 1;
+      if (p.teamId === state.myTeam) state.news = `🌀 ${p.name}が深刻な打撃不振で「スランプ」に陥りました...`;
+    }
+  });
 
-  return { away, home, scoresA, scoresH, totalA, totalH, winP, loseP, saveP, hrLogs, gateP, useDH };
+  // 投手の連投履歴更新
+  [...box.aPit, ...box.hPit].forEach(r => {
+    r.p.recentPitches.unshift(r.pitches);
+    if (r.p.recentPitches.length > 3) r.p.recentPitches.pop();
+  });
+
+  return box;
+}
+
+// 日次回復・調子変動（ペナント標準頻度）・練習進捗・成績不振判定
+function advanceDailyUpdates(state, isOffDay) {
+  const myTeam = state.teams[state.myTeam];
+  const fac = myTeam.facilities;
+
+  state.players.forEach(p => {
+    // 投手スタミナ回復＆中日数更新
+    if (p.isPit) {
+      p.restDays++;
+      const medBonus = (p.teamId === state.myTeam) ? fac.medical * 2.5 : 4;
+      const recAmt = (p.role === "SP" ? 17 : 22) + medBonus;
+      p.curStam = Math.min(p.stam, p.curStam + recAmt);
+      if (isOffDay) {
+        p.recentPitches.unshift(0);
+        if (p.recentPitches.length > 3) p.recentPitches.pop();
+      }
+    }
+
+    // 状態期間カウントダウン
+    if (p.statusDays > 0) {
+      p.statusDays--;
+      if (p.statusDays <= 0) {
+        p.status = null;
+        p.cond = 3;
+      }
+    } else {
+      // 成績不振チェック（長期低迷）
+      if (!p.isPit && p.stats.pa >= 110 && (p.stats.h / Math.max(1, p.stats.ab)) < 0.185 && p.mt >= 58) {
+        p.status = "FUSHIN"; p.statusDays = 14;
+      } else if (p.isPit && p.stats.outs >= 90 && (p.stats.er * 27 / p.stats.outs) > 5.80 && p.ctrl >= 60) {
+        p.status = "FUSHIN"; p.statusDays = 14;
+      }
+
+      // 調子波動（平日22%、移動日45%で隣接変動）
+      const chProb = isOffDay ? 0.45 : 0.22;
+      if (Math.random() < chProb) {
+        const step = Math.random() < 0.5 ? 1 : -1;
+        if (p.toku.includes("調子極端")) p.cond = Math.random() < 0.5 ? 5 : 1;
+        else if (p.toku.includes("調子安定")) p.cond = Math.max(3, Math.min(5, p.cond + step));
+        else p.cond = Math.max(1, Math.min(5, p.cond + step));
+      }
+    }
+
+    // 練習成長進捗（自球団は練習設備Lv＆重点強化枠反映）
+    const trainRate = (p.teamId === state.myTeam ? (1 + fac.training * 0.18) : 1.1) * (p.isFocus ? 1.8 : 1.0);
+    if (p.age <= 29 || p.status === "FUSHIN") {
+      p.trainProg += 3.2 * trainRate;
+      if (p.trainProg >= 100) {
+        p.trainProg = 0;
+        if (p.status === "FUSHIN") {
+          p.status = null; p.statusDays = 0;
+        } else if (!p.isPit) {
+          const k = (p.trainMenu === "AUTO" || !["mt","pw","sp","arm","fld","err"].includes(p.trainMenu)) ? "mt" : p.trainMenu;
+          p[k] = Math.min(99, p[k] + 1);
+        } else {
+          const k = (p.trainMenu === "AUTO" || !["vel","ctrl","stam"].includes(p.trainMenu)) ? "ctrl" : p.trainMenu;
+          p[k] = Math.min(k === "vel" ? 165 : 99, p[k] + 1);
+        }
+      }
+    }
+  });
 }
 
 // =========================================================================
-// 3. 疲労回復 & 随時成長・衰退エンジン
+// 公式標準 セイバーメトリクス ＆ リアルWAR 計算エンジン
 // =========================================================================
-function dailyMaintenance() {
-  state.teams.forEach(t => t.players.forEach(p => {
-    if (p.isPitcher) {
-      const rec = p.role === 'SP' ? (p.abs.includes('IRON') ? 17 : 15) : 14;
-      p.curStam = Math.min(p.stam, p.curStam + rec);
-    }
-  }));
+function calcBatterSaber(p) {
+  const s = p.stats;
+  const ab = s.ab, pa = s.pa;
+  const avg = ab > 0 ? s.h / ab : 0;
+  const obp = pa > 0 ? (s.h + s.bb + s.hbp) / pa : 0;
+  const s1 = s.h - s.b2 - s.b3 - s.hr;
+  const tb = s1 + s.b2 * 2 + s.b3 * 3 + s.hr * 4;
+  const slg = ab > 0 ? tb / ab : 0;
+  const ops = obp + slg;
 
-  if (state.dayIdx > 0 && state.dayIdx % 14 === 0) {
-    const dStr = state.calendar[Math.min(state.dayIdx, state.calendar.length - 1)].dateLabel;
-    state.teams.forEach(t => t.players.forEach(p => {
-      if (p.age <= 24 && Math.random() < 0.14) {
-        if (p.isPitcher) {
-          if (Math.random() < 0.5) p.ctrl = Math.min(99, p.ctrl + 1);
-          else p.pitches[0].pow = Math.min(99, p.pitches[0].pow + 1);
-          if (t.id === state.userTeamId) setNews(`📈 [${dStr}] ${p.name}(${p.age}歳) が実戦で成長！（投手能力UP）`);
-        } else {
-          if (Math.random() < 0.5) p.con = Math.min(99, p.con + 1);
-          else p.pow = Math.min(99, p.pow + 1);
-          if (t.id === state.userTeamId) setNews(`📈 [${dStr}] ${p.name}(${p.age}歳) が成長中！（打撃能力UP）`);
-        }
-      }
-      if (p.age >= 33 && Math.random() < (0.05 + (p.age - 33) * 0.03)) {
-        if (p.isPitcher) {
-          p.vel = Math.max(132, p.vel - 1); p.stam = Math.max(30, p.stam - 2);
-          if (t.id === state.userTeamId) setNews(`📉 [${dStr}] ${p.name}(${p.age}歳) に衰えの兆候…（球速・スタミナ低下）`);
-        } else {
-          p.spd = Math.max(25, p.spd - 2); p.fld = Math.max(30, p.fld - 1);
-          if (t.id === state.userTeamId) setNews(`📉 [${dStr}] ${p.name}(${p.age}歳) に衰えの兆候…（走力・守備力低下）`);
-        }
-      }
-    }));
-  }
+  // wOBA (NPB標準係数)
+  const woba = pa > 0 ? (0.69 * s.bb + 0.72 * s.hbp + 0.88 * s1 + 1.24 * s.b2 + 1.56 * s.b3 + 1.95 * s.hr) / pa : 0;
+  const lgWoba = 0.308, wobaScale = 1.24;
+  const wRAA = pa > 0 ? ((woba - lgWoba) / wobaScale) * pa : 0;
+  const wRCplus = pa > 0 ? Math.round(((wRAA / pa + 0.115) / 0.115) * 100) : 100;
+
+  // BsR (走塁貢献)
+  const bsr = s.sb * 0.20 - s.cs * 0.45;
+
+  // Def = TZR（全守位合算） + POS Adj（守備位置補正：DHは必ず負値）
+  let tzrTotal = 0, posAdjTotal = 0, totalInn = 0;
+  Object.keys(s.defByPos).forEach(pos => {
+    const d = s.defByPos[pos];
+    totalInn += d.inn;
+    const tzrPos = (pos === "DH") ? 0 : (d.rngR + d.errR + d.dpr + d.arm + d.frm + d.blk);
+    tzrTotal += tzrPos;
+    posAdjTotal += (POS_ADJ_1350[pos] || 0) * (d.inn / 1350);
+  });
+  const def = tzrTotal + posAdjTotal;
+
+  // Replacement Level (+20R per 600 PA) & WAR (RPW = 9.6)
+  const repl = (pa / 600) * 20.0;
+  const war = pa > 0 ? (wRAA + bsr + def + repl) / 9.6 : 0;
+
+  return { avg, obp, slg, ops, woba, wRAA, wRCplus, bsr, tzr: tzrTotal, posAdj: posAdjTotal, def, war, totalInn };
+}
+
+function calcPitcherSaber(p) {
+  const s = p.stats;
+  const ip = s.outs / 3;
+  const era = ip > 0 ? (s.er * 9) / ip : 0;
+  const whip = ip > 0 ? (s.ha + s.bba) / ip : 0;
+  const k9 = ip > 0 ? (s.soa * 9) / ip : 0;
+  const bb9 = ip > 0 ? (s.bba * 9) / ip : 0;
+  // FIP (NPB標準定数 3.10)
+  const fip = ip > 0 ? ((13 * s.hra + 3 * (s.bba + s.hbpa) - 2 * s.soa) / ip) + 3.10 : 0;
+  // fWAR (Replacement FIP = 4.35, RPW = 9.6)
+  const levBonus = (p.role === "CL") ? 1.25 : (p.role === "SU") ? 1.12 : 1.0;
+  const war = ip > 0 ? (((4.35 - fip) * (ip / 9)) / 9.6) * levBonus : 0;
+  return { ip, era, whip, k9, bb9, fip, war };
 }
