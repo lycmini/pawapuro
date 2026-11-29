@@ -27,7 +27,9 @@
     mpStatus: '',
     syncCodeOutput: '',
     pendingFFIncoming: null,
-    setup: {
+   setup: {
+      lang: 'zh',
+      mode: '1P',
       mode: '1P',
       cpuDifficulty: 'normal',
       p1TeamId: 'H',
@@ -249,6 +251,7 @@
     // 開局與存檔讀取
     if (action === 'start-new-game') {
       gameState = PawaSim.Data.createNewGameState({
+        lang: uiState.setup.lang,
         mode: uiState.setup.mode,
         cpuDifficulty: uiState.setup.cpuDifficulty,
         p1TeamId: uiState.setup.p1TeamId,
@@ -289,6 +292,12 @@
     const activeId = getActiveTeamId();
 
     switch (action) {
+      case 'toggle-lang':
+        gameState.lang = gameState.lang === 'ja' ? 'zh' : 'ja';
+        autoSaveAndSync(false);
+        showToast(gameState.lang === 'ja' ? '言語を日本語に切り替えました' : '已切換為繁體中文介面');
+        renderAll();
+        break;
       case 'goto-tab':
         uiState.tab = target.dataset.tab;
         renderAll();
