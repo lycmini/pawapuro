@@ -756,7 +756,57 @@
         uiState[el.dataset.key] = el.value;
         renderAll();
         break;
+      case 'set-lineup-slot': {
+        const team = gameState.teams[activeId];
+        const slot = Number(el.dataset.slot);
+        const newPid = el.value;
+        const oldPid = team.lineupIds[slot];
+        const dupIdx = team.lineupIds.indexOf(newPid);
+        // 若選到已在打線中的人，自動與原棒次互換，避免重複出現同一位打者
+        if (dupIdx !== -1 && dupIdx !== slot) {
+          team.lineupIds[dupIdx] = oldPid;
+        }
+        team.lineupIds[slot] = newPid;
+        autoSaveAndSync(true);
+        renderAll();
+        break;
+      }
 
+      case 'set-lineup-pos': {
+        const team = gameState.teams[activeId];
+        if (!team.lineupPosMap) team.lineupPosMap = {};
+        if (el.dataset.playerId) {
+          team.lineupPosMap[el.dataset.playerId] = el.value;
+          autoSaveAndSync(true);
+        }
+        break;
+      }
+
+      case 'set-rotation-slot': {
+        const team = gameState.teams[activeId];
+        const slot = Number(el.dataset.slot);
+        const newPid = el.value;
+        const oldPid = team.rotationIds[slot];
+        const dupIdx = team.rotationIds.indexOf(newPid);
+        if (dupIdx !== -1 && dupIdx !== slot) {
+          team.rotationIds[dupIdx] = oldPid;
+        }
+        team.rotationIds[slot] = newPid;
+        autoSaveAndSync(true);
+        renderAll();
+        break;
+      }
+
+      case 'set-pitcher-role': {
+        const team = gameState.teams[activeId];
+        const p = team.roster.find((x) => x.id === el.dataset.playerId);
+        if (p && p.isPitcher) {
+          p.pitching.role = el.value;
+          autoSaveAndSync(true);
+          showToast(`${p.name} 起用方針已設定為 ${el.value}`);
+        }
+        break;
+      }
       case 'player-training-menu': {
         const p = gameState.teams[activeId].roster.find((x) => x.id === el.dataset.playerId);
         if (p) { p.training.menuId = el.value; autoSaveAndSync(true); }
