@@ -1423,9 +1423,11 @@
   }
 
   // ==================== 2I. 新外國人探索 ====================
-  function renderForeignPanel(state) {
-    const fs = state.foreignScouting || { region: 'ALL', candidates: [] };
-    return `
+ function renderForeignPanel(state) {
+    if (global.PawaScout) {
+      return global.PawaScout.renderScoutWorkspace(state);
+    }
+    // （保留原本保底邏輯）
       ${renderRosterHeadcountBar(state.teams[state.userTeamId], state.funds)}
       <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
         <button class="pawa-ctrl-btn primary" data-action="foreign-dispatch" data-region="USA">🇺🇸 派遣北米スカウト (12,000P)</button>
