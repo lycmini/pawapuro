@@ -1006,9 +1006,12 @@
     });
 
     state.funds = state.teams[state.userTeamId].finance.funds;
-    tickForeignScouting();
+    if (global.PawaScout && typeof global.PawaScout.dailyScoutTick === 'function') {
+      global.PawaScout.dailyScoutTick(state);
+    } else {
+      tickForeignScouting();
+    }
     S().dailyRecovery(state);
-
     state.dayIndex += 1;
     if (state.schedule[state.dayIndex]) {
       state.currentDateStr = state.schedule[state.dayIndex].dateStr;
