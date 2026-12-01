@@ -1,18 +1,6 @@
 /* =========================================================
  * js/ui-views.js
- * 全畫面渲染器（100% 零刪減完整主機還原版）：
- * - 早送主頁（三日賽程 / 央洋聯順位 / 速報 / 14項采配 Dock）
- * - 投手1軍登錄＋起用法 & 野手1軍登錄＋ベストオーダー（含ロック鎖定）
- * - チーム設定完整版（左側主機MENU / 5欄1・2軍調子矩陣 / 原創選手参加）
- * - 春季キャンプ・練習設定（基本・特殊練習分頁 / 6方向球種表）
- * - 紀錄室完整版（雙欄總覽 / 詳細＆Saber排行 / 対戦表 / 交流戦 /
- *   試合種類別勝敗表 / 全隊投打守明細表 / 月間MVP / 全明星票選 / 殿堂名鑑）
- * - 年間表彰式（紅幕金框 ベストナイン＆個人タイトル）
- * - 季後賽對戰樹 / 國際賽（侍ジャパン）/ 新外国人探索 / 球団財務
- * - ドラフト指名（12指標標籤列 / 右側即時球探卡 / 多輪指名）
- * - 契約更改（雙欄12項轉身彈窗 / 新舊教練能力對比卡）
- * - FA交渉（底部焦點卡）＆ 自由契約獲得 / トレード（5守位篩選＋現金）
- * - 選手完整 7 分頁能力卡（含 9 守位適性網格、野手起用方針、潛力條與成長型）
+ * 全畫面渲染器（乾淨完整主機還原版）
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -50,11 +38,10 @@
     return Math.abs(h);
   }
 
-  // ==================== 數據計算核心 ====================
   function calcBatterMetrics(s) {
     s = s || D().createEmptyStats();
     const avg = s.ab > 0 ? s.h / s.ab : 0;
-    const obp = s.pa > 0 ? (s.h + s.bb) / s.pa : 0;
+    const obp = s.pa > 0 ? (s.h + s.bb + (s.hbp || 0)) / s.pa : 0;
     const singles = Math.max(0, s.h - s.doubles - s.triples - s.hr);
     const tb = singles + s.doubles * 2 + s.triples * 3 + s.hr * 4;
     const slg = s.ab > 0 ? tb / s.ab : 0;
@@ -62,13 +49,11 @@
     const iso = slg - avg;
     const bbPct = s.pa > 0 ? (s.bb / s.pa) * 100 : 0;
     const kPct = s.pa > 0 ? (s.so / s.pa) * 100 : 0;
-    const babipDen = Math.max(1, s.ab - s.so - s.hr);
-    const babip = s.ab > 0 ? Math.max(0, s.h - s.hr) / babipDen : 0;
     const woba = s.pa > 0 ? (0.69 * s.bb + 0.89 * singles + 1.27 * s.doubles + 1.62 * s.triples + 2.10 * s.hr) / s.pa : 0;
-    const outs = Math.max(1, (s.ab - s.h) + (s.cs || 0));
+    const outs = Math.max(1, (s.ab - s.h) + (s.cs || 0) + (s.gdp || 0));
     const rc = s.pa > 0 ? ((s.h + s.bb) * tb) / Math.max(1, s.ab + s.bb) : 0;
     const rc27 = s.pa > 0 ? (rc / outs) * 27 : 0;
-    return { avg, obp, slg, ops, iso, bbPct, kPct, babip, woba, rc27, tb };
+    return { avg, obp, slg, ops, iso, bbPct, kPct, woba, rc27, tb };
   }
 
   function calcPitcherMetrics(s) {
@@ -86,7 +71,6 @@
     return { ip, ipStr, era, whip, k9, bb9, hr9, kbb, fip, winPct };
   }
 
-  // 從實際賽程計算「試合種類別勝敗表」
   function computeGameTypeSplits(state) {
     const map = {};
     Object.values(state.teams).forEach((t) => {
@@ -133,7 +117,6 @@
     return Object.values(map);
   }
 
-  // 預估球員轉任教練後的能力卡資料
   function buildCoachPreview(player, role) {
     const trainRank = player.stars >= 430 ? 'A' : player.stars >= 340 ? 'B' : 'C';
     const analyzeRank = (player.batting?.eye >= 70 || player.pitching?.control >= 72 || player.stars >= 410) ? 'B' : 'C';
@@ -145,19 +128,12 @@
       skills.push(player.isPitcher ? { name: 'キレ○', lv: 2 } : { name: '流し打ち', lv: 2 });
     }
     return {
-      name: player.name,
-      role,
-      age: player.age,
-      years: 1,
+      name: player.name, role, age: player.age, years: 1,
       salary: Math.max(2500, Math.round(player.stars * 14)),
-      trainRank,
-      analyzeRank,
-      style,
-      skills
+      trainRank, analyzeRank, style, skills
     };
   }
 
-  // 球團支配下人數統計列
   function renderRosterHeadcountBar(team, funds) {
     const r = team.roster || [];
     const cnt = {
@@ -190,7 +166,6 @@
     `;
   }
 
-  // SVG 十字變化球盤
   function renderPitchDiamondSVG(pitches) {
     const byDir = {};
     (pitches || []).forEach((pt) => { byDir[pt.dir] = pt; });
@@ -235,7 +210,6 @@
       .map((dir) => `<td style="color:#1d4ed8;">${map[dir] || ''}</td>`).join('');
   }
 
-  // 右側即時迷你能力卡
   function renderMiniPlayerCard(p) {
     if (!p) {
       return `<div class="mini-card"><div style="text-align:center;color:#64748b;padding:30px 8px;font-weight:800;">請點擊任一選手檢視即時能力</div></div>`;
@@ -382,9 +356,9 @@
       { id: 'awards',        label: '年間表彰・タイトル',     sub: 'ベストナイン・個人王' },
       { id: 'postseason',    label: 'CS・日本シリーズ',       sub: isPostseason ? '🔥 激戰進行中' : '季後賽對戰樹' },
       { id: 'wbc',           label: '国際大会 (侍ジャパン)',   sub: '12球團精鋭出征' },
-      { id: 'foreign',       label: '新外国人探索',           sub: '北美 / 中南美 / 韓台' },
+      { id: 'foreign',       label: 'スカウト・新外国人',     sub: '國內外球探 / 洋將談判' },
       { id: 'finance',       label: '球団財務・施設投資',     sub: `殘金 ${(state.funds / 10000).toFixed(0)}萬P` },
-      { id: 'draft',         label: 'ドラフト指名 (12指標)',  sub: `第${state.draftRound || 1}巡 / 潛力球探` },
+      { id: 'draft',         label: 'ドラフト指名 (12指標)',  sub: `第${state.draftRound || 1}巡 / 競合抽選` },
       { id: 'contract',      label: '契約更改・教練転身',     sub: '12項轉身 / 新舊教練比較' },
       { id: 'fa',            label: 'FA交渉・自由契約',       sub: '焦點卡 / 自由獲得' },
       { id: 'trade',         label: 'トレード交渉',           sub: '5守位篩選＋現金' }
@@ -459,9 +433,9 @@
       awards:        '年間表彰式 — セ・パ ベストナイン＆個人タイトル',
       postseason:    'ポストシーズン — クライマックスシリーズ ＆ 日本シリーズ',
       wbc:           '国際大会 — 侍ジャパン代表招集・世界一決定戦',
-      foreign:       '新外国人探索 — 海外スカウト派遣・獲得報告',
+      foreign:       'スカウト・新外国人探索・談判レポート',
       finance:       '球団財務・施設投資・観客動員レポート',
-      draft:         `ドラフト指名会議（第${state.draftRound || 1}巡目）— 12指標切換 ＆ 即時球探報告`,
+      draft:         `ドラフト指名会議（第${state.draftRound || 1}巡目）— 12指標切換 ＆ 競合抽選`,
       contract:      '契約更改 — 雙欄轉身選單 ＆ 新舊教練能力比較卡',
       fa:            'FA選手交渉選択（底部焦點卡）＆ 自由契約選手獲得',
       trade:         'トレード — 5守位篩選 ＆ 球員現金籌碼交易'
@@ -497,12 +471,11 @@
     `;
   }
 
-  // ==================== 2A. チーム設定完整版（對照主機版左選單＋右5欄矩陣） ====================
   function renderTeamOverviewPanel(state) {
     const team = state.teams[state.userTeamId];
     const g1 = team.roster.filter((p) => p.isFirstTeam);
     const g2 = team.roster.filter((p) => !p.isFirstTeam);
-    const tab = state.uiTeamTab || 'players'; // players | info1 | original
+    const tab = state.uiTeamTab || 'players';
     const ts = state.teamSettings || {};
     const coaches = state.coaches || [];
     const opts = ['消極', '標準', '積極'];
@@ -579,10 +552,7 @@
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
               <label class="mini-stat-row"><span>選手名</span><input id="orig-name" type="text" value="パワプロ君" style="width:110px;padding:2px 5px;"></label>
               <label class="mini-stat-row"><span>投野</span>
-                <select id="orig-type" class="usage-select">
-                  <option value="batter">野手</option>
-                  <option value="pitcher">投手</option>
-                </select>
+                <select id="orig-type" class="usage-select"><option value="batter">野手</option><option value="pitcher">投手</option></select>
               </label>
               <label class="mini-stat-row"><span>守位</span>
                 <select id="orig-pos" class="usage-select">
@@ -593,11 +563,7 @@
               </label>
               <label class="mini-stat-row"><span>年齡</span><input id="orig-age" type="number" value="20" min="18" max="40" style="width:65px;padding:2px 5px;"></label>
               <label class="mini-stat-row"><span>初期強度</span>
-                <select id="orig-tier" class="usage-select">
-                  <option value="star">主力球星 (★500+)</option>
-                  <option value="regular">一軍即戰力</option>
-                  <option value="prospect">高潛力新秀</option>
-                </select>
+                <select id="orig-tier" class="usage-select"><option value="star">主力球星 (★500+)</option><option value="regular">一軍即戰力</option><option value="prospect">高潛力新秀</option></select>
               </label>
               <label class="mini-stat-row"><span>背番號</span><input id="orig-num" type="number" value="99" min="0" max="999" style="width:65px;padding:2px 5px;"></label>
             </div>
@@ -626,8 +592,8 @@
             <span>${team.name} — 選手・チーム情報</span>
             <div style="display:flex;gap:5px;">
               <button class="tiny-action-btn" style="${tab === 'players' ? 'background:#facc15;' : ''}" data-action="ui-team-tab" data-tab="players">選手一覧</button>
-              <button class="tiny-action-btn" style="${tab === 'info1' ? 'background:#facc15;' : ''}" data-action="ui-team-tab" data-tab="info1">チーム情報1 (思考/教練)</button>
-              <button class="tiny-action-btn" style="${tab === 'original' ? 'background:#facc15;' : ''}" data-action="ui-team-tab" data-tab="original">チーム情報2 (原創選手)</button>
+              <button class="tiny-action-btn" style="${tab === 'info1' ? 'background:#facc15;' : ''}" data-action="ui-team-tab" data-tab="info1">チーム情報1</button>
+              <button class="tiny-action-btn" style="${tab === 'original' ? 'background:#facc15;' : ''}" data-action="ui-team-tab" data-tab="original">チーム情報2</button>
             </div>
           </div>
           <div class="pawa-box-body" style="max-height:520px;">${rightBody}</div>
@@ -636,7 +602,6 @@
     `;
   }
 
-  // ==================== 2B. 投手 1軍登錄 ＋ 起用法一體化 ====================
   function renderPitcherUnifiedPanel(state) {
     const team = state.teams[state.userTeamId];
     const p1 = team.roster.filter((p) => p.isPitcher && p.isFirstTeam);
@@ -709,7 +674,6 @@
     `;
   }
 
-  // ==================== 2C. 野手 1軍登錄 ＋ ベストオーダー ====================
   function renderBatterUnifiedPanel(state) {
     const team = state.teams[state.userTeamId];
     global.PawaSim.ensureTeamLineups(team);
@@ -800,7 +764,6 @@
     `;
   }
 
-  // ==================== 2D. 春季キャンプ・練習設定 ====================
   function renderCampPanel(state) {
     const team = state.teams[state.userTeamId];
     const filter = state.campFilter || 'pitcher';
@@ -889,7 +852,6 @@
     `;
   }
 
-  // ==================== 2E. 紀錄室完整版（8大報表與雙欄入口） ====================
   function renderRecordsPanel(state) {
     const rec = state.recordsUI || { kind: 'batter', league: 'ALL', mode: 'detail', sortKey: 'avg', subView: 'hub' };
     const subView = rec.subView || 'hub';
@@ -908,7 +870,6 @@
       </div>
     `;
 
-    // ---- 1. 記録室雙欄總覽（對照截圖） ----
     if (subView === 'hub') {
       return `${topNav}
         <div class="records-hub-grid">
@@ -934,7 +895,6 @@
       `;
     }
 
-    // ---- 2. 試合種類別勝敗表 ----
     if (subView === 'gametypes') {
       const splits = computeGameTypeSplits(state);
       const f = (r) => `${r.w}勝${r.l}敗${r.d ? r.d + '分' : ''}`;
@@ -947,13 +907,8 @@
                 <tr>
                   <td><span class="st-team-pill" style="background:${s.team.color};padding:2px 8px;">${s.team.shortName}</span></td>
                   <td>${s.team.league === 'CL' ? 'セ' : 'パ'}</td>
-                  <td>${f(s.team.record)}</td>
-                  <td>${f(s.home)}</td>
-                  <td>${f(s.away)}</td>
-                  <td>${f(s.inter)}</td>
-                  <td>${s.oneRun.w}勝${s.oneRun.l}敗</td>
-                  <td>${f(s.extra)}</td>
-                  <td>${s.shutout.w} - ${s.shutout.l}</td>
+                  <td>${f(s.team.record)}</td><td>${f(s.home)}</td><td>${f(s.away)}</td><td>${f(s.inter)}</td>
+                  <td>${s.oneRun.w}勝${s.oneRun.l}敗</td><td>${f(s.extra)}</td><td>${s.shutout.w} - ${s.shutout.l}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -962,7 +917,6 @@
       `;
     }
 
-    // ---- 3. 球團別 投手／野手／守備成績表（全隊逐人明細） ----
     if (subView === 'team_stats') {
       const tid = state.uiRecTeamId || state.userTeamId;
       const tkind = state.uiRecTableKind || 'batter';
@@ -984,107 +938,57 @@
           ${tkind === 'pitcher' ? `
             <table class="pawa-table">
               <thead><tr><th>軍</th><th>投手</th><th>登板</th><th>先発</th><th>投球回</th><th>防御率</th><th>勝-敗</th><th>S/HP</th><th>奪三振</th><th>WHIP</th><th>FIP</th></tr></thead>
-              <tbody>
-                ${list.map((p) => {
-                  const m = calcPitcherMetrics(p.seasonStats);
-                  return `<tr>
-                    <td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td>
-                    <td><span class="nameplate pos-P" data-action="open-player" data-pid="${p.id}">${p.name}</span></td>
-                    <td>${p.seasonStats.pg}</td><td>${p.seasonStats.gs}</td><td>${m.ipStr}</td>
-                    <td>${m.era.toFixed(2)}</td><td>${p.seasonStats.w}-${p.seasonStats.l}</td>
-                    <td>${p.seasonStats.sv}/${p.seasonStats.hld}</td><td>${p.seasonStats.k}</td>
-                    <td>${m.whip.toFixed(2)}</td><td>${m.fip.toFixed(2)}</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
+              <tbody>${list.map((p) => { const m = calcPitcherMetrics(p.seasonStats); return `<tr><td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td><td><span class="nameplate pos-P" data-action="open-player" data-pid="${p.id}">${p.name}</span></td><td>${p.seasonStats.pg}</td><td>${p.seasonStats.gs}</td><td>${m.ipStr}</td><td>${m.era.toFixed(2)}</td><td>${p.seasonStats.w}-${p.seasonStats.l}</td><td>${p.seasonStats.sv}/${p.seasonStats.hld}</td><td>${p.seasonStats.k}</td><td>${m.whip.toFixed(2)}</td><td>${m.fip.toFixed(2)}</td></tr>`; }).join('')}</tbody>
             </table>
           ` : tkind === 'batter' ? `
             <table class="pawa-table">
               <thead><tr><th>軍</th><th>野手</th><th>守</th><th>試合</th><th>打席</th><th>打率</th><th>安打</th><th>本塁打</th><th>打点</th><th>盗塁</th><th>OPS</th><th>BB%/K%</th></tr></thead>
-              <tbody>
-                ${list.map((p) => {
-                  const m = calcBatterMetrics(p.seasonStats);
-                  return `<tr>
-                    <td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td>
-                    <td><span class="nameplate ${posGroupClass(p.mainPos)}" data-action="open-player" data-pid="${p.id}">${p.name}</span></td>
-                    <td>${D().POS_LABEL_JA[p.mainPos]}</td><td>${p.seasonStats.g}</td><td>${p.seasonStats.pa}</td>
-                    <td>${fmtAvg(m.avg)}</td><td>${p.seasonStats.h}</td><td>${p.seasonStats.hr}</td>
-                    <td>${p.seasonStats.rbi}</td><td>${p.seasonStats.sb}</td><td>${m.ops.toFixed(3)}</td>
-                    <td>${m.bbPct.toFixed(1)}% / ${m.kPct.toFixed(1)}%</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
+              <tbody>${list.map((p) => { const m = calcBatterMetrics(p.seasonStats); return `<tr><td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td><td><span class="nameplate ${posGroupClass(p.mainPos)}" data-action="open-player" data-pid="${p.id}">${p.name}</span></td><td>${D().POS_LABEL_JA[p.mainPos]}</td><td>${p.seasonStats.g}</td><td>${p.seasonStats.pa}</td><td>${fmtAvg(m.avg)}</td><td>${p.seasonStats.h}</td><td>${p.seasonStats.hr}</td><td>${p.seasonStats.rbi}</td><td>${p.seasonStats.sb}</td><td>${m.ops.toFixed(3)}</td><td>${m.bbPct.toFixed(1)}% / ${m.kPct.toFixed(1)}%</td></tr>`; }).join('')}</tbody>
             </table>
           ` : `
             <table class="pawa-table">
               <thead><tr><th>軍</th><th>選手</th><th>主守位</th><th>試合</th><th>守備力</th><th>捕球</th><th>肩力</th><th>失策数</th><th>推定守備率</th></tr></thead>
-              <tbody>
-                ${list.map((p) => {
-                  const chances = Math.max(1, p.seasonStats.g * 3 + (p.seasonStats.errors || 0));
-                  const fpct = p.seasonStats.g > 0 ? ((chances - (p.seasonStats.errors || 0)) / chances).toFixed(3).replace(/^0/, '') : '1.000';
-                  return `<tr>
-                    <td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td>
-                    <td><span class="nameplate ${posGroupClass(p.mainPos)}" data-action="open-player" data-pid="${p.id}">${p.name}</span></td>
-                    <td><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span></td>
-                    <td>${p.seasonStats.g}</td><td>${renderRankBadge(p.batting.fielding)} ${p.batting.fielding}</td>
-                    <td>${renderRankBadge(p.batting.catching)} ${p.batting.catching}</td>
-                    <td>${renderRankBadge(p.batting.arm)} ${p.batting.arm}</td>
-                    <td style="color:${p.seasonStats.errors > 5 ? '#dc2626' : '#0f172a'};">${p.seasonStats.errors || 0}</td>
-                    <td>${fpct}</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
+              <tbody>${list.map((p) => { const chances = Math.max(1, p.seasonStats.g * 3 + (p.seasonStats.errors || 0)); const fpct = p.seasonStats.g > 0 ? ((chances - (p.seasonStats.errors || 0)) / chances).toFixed(3).replace(/^0/, '') : '1.000'; return `<tr><td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td><td><span class="nameplate ${posGroupClass(p.mainPos)}" data-action="open-player" data-pid="${p.id}">${p.name}</span></td><td><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span></td><td>${p.seasonStats.g}</td><td>${renderRankBadge(p.batting.fielding)} ${p.batting.fielding}</td><td>${renderRankBadge(p.batting.catching)} ${p.batting.catching}</td><td>${renderRankBadge(p.batting.arm)} ${p.batting.arm}</td><td style="color:${p.seasonStats.errors > 5 ? '#dc2626' : '#0f172a'};">${p.seasonStats.errors || 0}</td><td>${fpct}</td></tr>`; }).join('')}</tbody>
             </table>
           `}
         </div>
       `;
     }
 
-    // ---- 4. 月間MVP ----
     if (subView === 'monthly_mvp') {
       const curMonth = Number((state.currentDateStr || '2026-04-01').split('-')[1]);
       const months = [];
       for (let m = 4; m <= Math.min(9, Math.max(4, curMonth)); m++) months.push(m);
-
       const pickMonthMvp = (league, isP, salt) => {
         const list = [];
         Object.values(state.teams).filter((t) => t.league === league).forEach((t) => {
           t.roster.forEach((p) => {
             if (isP && p.isPitcher) {
               const pm = calcPitcherMetrics(p.seasonStats);
-              const score = p.seasonStats.w * 15 + p.seasonStats.sv * 8 + pm.ip * 0.4 - pm.era * 6 + (hashNum(p.id + salt) % 18);
-              list.push({ p, t, score, stat: `防${pm.era.toFixed(2)} ${p.seasonStats.w}勝${p.seasonStats.sv}S` });
+              list.push({ p, t, score: p.seasonStats.w * 15 + p.seasonStats.sv * 8 + pm.ip * 0.4 - pm.era * 6 + (hashNum(p.id + salt) % 18), stat: `防${pm.era.toFixed(2)} ${p.seasonStats.w}勝${p.seasonStats.sv}S` });
             } else if (!isP && !p.isPitcher) {
               const bm = calcBatterMetrics(p.seasonStats);
-              const score = bm.ops * 110 + p.seasonStats.hr * 3 + p.seasonStats.rbi * 0.9 + (hashNum(p.id + salt) % 18);
-              list.push({ p, t, score, stat: `率${fmtAvg(bm.avg)} ${p.seasonStats.hr}本 ${p.seasonStats.rbi}点` });
+              list.push({ p, t, score: bm.ops * 110 + p.seasonStats.hr * 3 + p.seasonStats.rbi * 0.9 + (hashNum(p.id + salt) % 18), stat: `率${fmtAvg(bm.avg)} ${p.seasonStats.hr}本 ${p.seasonStats.rbi}点` });
             }
           });
         });
         list.sort((a, b) => b.score - a.score);
         return list[0];
       };
-
       return `${topNav}
         <div class="ranking-table-wrap">
           <table class="pawa-table">
             <thead><tr><th>月份</th><th>セ 投手部門</th><th>セ 打者部門</th><th>パ 投手部門</th><th>パ 打者部門</th></tr></thead>
-            <tbody>
-              ${months.map((m) => {
-                const cp = pickMonthMvp('CL', true, m);
-                const cb = pickMonthMvp('CL', false, m);
-                const pp = pickMonthMvp('PL', true, m);
-                const pb = pickMonthMvp('PL', false, m);
-                const cell = (x) => x ? `<span class="nameplate ${posGroupClass(x.p.mainPos)}" data-action="open-player" data-pid="${x.p.id}">${x.p.name}</span><div style="font-size:11px;color:#475569;">${x.t.shortName}・${x.stat}</div>` : '-';
-                return `<tr><td><strong>${m}月度</strong></td><td>${cell(cp)}</td><td>${cell(cb)}</td><td>${cell(pp)}</td><td>${cell(pb)}</td></tr>`;
-              }).join('')}
-            </tbody>
+            <tbody>${months.map((m) => {
+              const cp = pickMonthMvp('CL', true, m), cb = pickMonthMvp('CL', false, m), pp = pickMonthMvp('PL', true, m), pb = pickMonthMvp('PL', false, m);
+              const cell = (x) => x ? `<span class="nameplate ${posGroupClass(x.p.mainPos)}" data-action="open-player" data-pid="${x.p.id}">${x.p.name}</span><div style="font-size:11px;color:#475569;">${x.t.shortName}・${x.stat}</div>` : '-';
+              return `<tr><td><strong>${m}月度</strong></td><td>${cell(cp)}</td><td>${cell(cb)}</td><td>${cell(pp)}</td><td>${cell(pb)}</td></tr>`;
+            }).join('')}</tbody>
           </table>
         </div>
       `;
     }
 
-    // ---- 5. オールスターファン投票 ----
     if (subView === 'allstar') {
       const votesMap = state.uiAllStarVotes || {};
       const renderLeagueVote = (league, title, cls) => {
@@ -1105,51 +1009,31 @@
             const pop = t.finance?.fanPopularity || 70;
             t.roster.filter(s.fn).forEach((p) => {
               const perf = p.isPitcher ? (p.seasonStats.w * 28000 + p.seasonStats.sv * 22000) : (p.seasonStats.hr * 18000 + p.seasonStats.h * 2600);
-              const votes = Math.round(p.stars * 420 + pop * 1800 + perf + (votesMap[p.id] || 0) * 25000);
-              cands.push({ p, t, votes });
+              cands.push({ p, t, votes: Math.round(p.stars * 420 + pop * 1800 + perf + (votesMap[p.id] || 0) * 25000) });
             });
           });
           cands.sort((a, b) => b.votes - a.votes);
           const top = cands[0];
           if (!top) return '';
-          return `
-            <div class="mini-stat-row">
-              <span><strong>${s.label}</strong> <span class="nameplate ${posGroupClass(top.p.mainPos)}" style="min-width:66px;padding:1px 6px;" data-action="open-player" data-pid="${top.p.id}">${top.p.name}</span> (${top.t.code})</span>
-              <span><strong style="color:#b45309;">${top.votes.toLocaleString()}票</strong> <button class="tiny-action-btn" style="background:#fef08a;" data-action="ui-allstar-vote" data-pid="${top.p.id}">+投票</button></span>
-            </div>
-          `;
+          return `<div class="mini-stat-row"><span><strong>${s.label}</strong> <span class="nameplate ${posGroupClass(top.p.mainPos)}" style="min-width:66px;padding:1px 6px;" data-action="open-player" data-pid="${top.p.id}">${top.p.name}</span> (${top.t.code})</span><span><strong style="color:#b45309;">${top.votes.toLocaleString()}票</strong> <button class="tiny-action-btn" style="background:#fef08a;" data-action="ui-allstar-vote" data-pid="${top.p.id}">+投票</button></span></div>`;
         }).join('');
         return `<div class="pawa-box"><div class="pawa-box-head" style="background:${cls === 'cl' ? '#15803d' : '#0369a1'};"><span>⭐ ${title} ファン投票中間結果</span></div><div class="pawa-box-body">${rows}</div></div>`;
       };
       return `${topNav}<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">${renderLeagueVote('CL', 'セ・リーグ', 'cl')}${renderLeagueVote('PL', 'パ・リーグ', 'pl')}</div>`;
     }
 
-    // ---- 6. 12球團對戰表 ----
     if (subView === 'vs') {
       const teams = Object.values(state.teams);
       return `${topNav}
         <div class="ranking-table-wrap">
           <table class="pawa-table" style="font-size:12px;">
             <thead><tr><th>球団 \\ 相手</th>${teams.map((t) => `<th style="background:${t.color};">${t.code}</th>`).join('')}</tr></thead>
-            <tbody>
-              ${teams.map((rowT) => `
-                <tr>
-                  <td><span class="st-team-pill" style="background:${rowT.color};padding:2px 6px;">${rowT.shortName}</span></td>
-                  ${teams.map((colT) => {
-                    if (rowT.id === colT.id) return `<td style="background:#cbd5e1;">-</td>`;
-                    const r = rowT.vsRecord?.[colT.id] || { w: 0, l: 0, d: 0 };
-                    const color = r.w > r.l ? '#15803d' : r.w < r.l ? '#dc2626' : '#334155';
-                    return `<td style="color:${color};">${r.w}-${r.l}${r.d ? '-' + r.d : ''}</td>`;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
+            <tbody>${teams.map((rowT) => `<tr><td><span class="st-team-pill" style="background:${rowT.color};padding:2px 6px;">${rowT.shortName}</span></td>${teams.map((colT) => { if (rowT.id === colT.id) return `<td style="background:#cbd5e1;">-</td>`; const r = rowT.vsRecord?.[colT.id] || { w: 0, l: 0, d: 0 }; const color = r.w > r.l ? '#15803d' : r.w < r.l ? '#dc2626' : '#334155'; return `<td style="color:${color};">${r.w}-${r.l}${r.d ? '-' + r.d : ''}</td>`; }).join('')}</tr>`).join('')}</tbody>
           </table>
         </div>
       `;
     }
 
-    // ---- 7. 交流戰順位表 ----
     if (subView === 'interleague') {
       const sorted = Object.values(state.teams).sort((a, b) => {
         const ra = a.interleagueRecord || { w: 0, l: 0, d: 0 };
@@ -1160,50 +1044,22 @@
         <div class="ranking-table-wrap">
           <table class="pawa-table">
             <thead><tr><th>順位</th><th>球団</th><th>リーグ</th><th>試合</th><th>勝</th><th>敗</th><th>分</th><th>勝率</th></tr></thead>
-            <tbody>
-              ${sorted.map((t, i) => {
-                const r = t.interleagueRecord || { w: 0, l: 0, d: 0 };
-                const pct = (r.w + r.l) > 0 ? (r.w / (r.w + r.l)).toFixed(3).replace(/^0/, '') : '.000';
-                return `<tr><td>${i + 1}</td><td><span class="st-team-pill" style="background:${t.color};padding:2px 8px;">${t.name}</span></td><td>${t.league === 'CL' ? 'セ' : 'パ'}</td><td>${r.w + r.l + r.d}</td><td style="color:#15803d;">${r.w}</td><td style="color:#dc2626;">${r.l}</td><td>${r.d}</td><td>${pct}</td></tr>`;
-              }).join('')}
-            </tbody>
+            <tbody>${sorted.map((t, i) => { const r = t.interleagueRecord || { w: 0, l: 0, d: 0 }; const pct = (r.w + r.l) > 0 ? (r.w / (r.w + r.l)).toFixed(3).replace(/^0/, '') : '.000'; return `<tr><td>${i + 1}</td><td><span class="st-team-pill" style="background:${t.color};padding:2px 8px;">${t.name}</span></td><td>${t.league === 'CL' ? 'セ' : 'パ'}</td><td>${r.w + r.l + r.d}</td><td style="color:#15803d;">${r.w}</td><td style="color:#dc2626;">${r.l}</td><td>${r.d}</td><td>${pct}</td></tr>`; }).join('')}</tbody>
           </table>
         </div>
       `;
     }
 
-    // ---- 8. 歷代優勝・殿堂・名鑑 ----
     if (subView === 'history') {
       const h = state.history || { champions: [], hallOfFame: [], playerAlbum: [] };
       return `${topNav}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <div class="pawa-box">
-            <div class="pawa-box-head"><span>🏆 歴代日本一・リーグ優勝</span></div>
-            <div class="pawa-box-body">
-              ${h.champions.length ? h.champions.map((c) => `
-                <div class="mini-stat-row"><span><strong>${c.year}年</strong> 日本一：${c.japanChampName}</span><span>セ:${c.clChampName} / パ:${c.plChampName} (${c.seriesScore})</span></div>
-              `).join('') : '<div style="color:#64748b;padding:12px;">尚未完成首個賽季日本大賽。</div>'}
-            </div>
-          </div>
-          <div class="pawa-box">
-            <div class="pawa-box-head"><span>👑 名球会・引退殿堂 (${h.hallOfFame.length})</span></div>
-            <div class="pawa-box-body">
-              ${h.hallOfFame.length ? h.hallOfFame.map((x) => `
-                <div class="mini-stat-row"><span><strong>${x.name}</strong>（${x.team}・${x.retiredYear}年引退）</span><span>${x.isPitcher ? `通算 ${x.careerStats.w}勝 ${x.careerStats.sv}S` : `通算 ${x.careerStats.h}安打 ${x.careerStats.hr}本`}</span></div>
-              `).join('') : '<div style="color:#64748b;padding:12px;">尚無引退名將進入殿堂。</div>'}
-            </div>
-          </div>
-        </div>
-        <div class="pawa-box" style="margin-top:10px;">
-          <div class="pawa-box-head"><span>📖 選手名鑑・アルバム保存 (${h.playerAlbum.length})</span></div>
-          <div class="pawa-box-body">
-            ${h.playerAlbum.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">${h.playerAlbum.map((a) => `<div class="slot-card" data-action="open-player" data-pid="${a.id}"><span class="nameplate ${posGroupClass(a.pos)}">${a.name}</span><span style="font-size:11px;font-weight:900;">${a.year}年 ★${a.stars}</span></div>`).join('')}</div>` : '<div style="color:#64748b;padding:10px;">打開選手能力卡點左側「選手名鑑」即可收藏快照。</div>'}
-          </div>
+          <div class="pawa-box"><div class="pawa-box-head"><span>🏆 歴代日本一・リーグ優勝</span></div><div class="pawa-box-body">${h.champions.length ? h.champions.map((c) => `<div class="mini-stat-row"><span><strong>${c.year}年</strong> 日本一：${c.japanChampName}</span><span>セ:${c.clChampName} / パ:${c.plChampName} (${c.seriesScore})</span></div>`).join('') : '<div style="color:#64748b;padding:12px;">尚未完成首個賽季日本大賽。</div>'}</div></div>
+          <div class="pawa-box"><div class="pawa-box-head"><span>👑 名球会・引退殿堂 (${h.hallOfFame.length})</span></div><div class="pawa-box-body">${h.hallOfFame.length ? h.hallOfFame.map((x) => `<div class="mini-stat-row"><span><strong>${x.name}</strong>（${x.team}・${x.retiredYear}年引退）</span><span>${x.isPitcher ? `通算 ${x.careerStats.w}勝 ${x.careerStats.sv}S` : `通算 ${x.careerStats.h}安打 ${x.careerStats.hr}本`}</span></div>`).join('') : '<div style="color:#64748b;padding:12px;">尚無引退名將進入殿堂。</div>'}</div></div>
         </div>
       `;
     }
 
-    // ---- 預設：賽季排行榜（詳細版 / Sabermetrics） ----
     const allPlayers = [];
     Object.values(state.teams).forEach((t) => {
       if (rec.league !== 'ALL' && t.league !== rec.league && t.id !== rec.league) return;
@@ -1300,7 +1156,6 @@
     `;
   }
 
-  // ==================== 2F. 年間表彰式（紅幕金框） ====================
   function renderAwardsPanel(state) {
     const aw = global.PawaApp.computeSeasonAwards();
     const renderEntry = (item, statText) => {
@@ -1346,7 +1201,6 @@
     `;
   }
 
-  // ==================== 2G. 季後賽對戰樹 ====================
   function renderPostseasonPanel(state) {
     const ps = state.postseason;
     if (!ps) {
@@ -1391,7 +1245,6 @@
     `;
   }
 
-  // ==================== 2H. 國際賽（侍ジャパン） ====================
   function renderWbcPanel(state) {
     const wbc = state.wbc;
     if (!wbc) {
@@ -1422,12 +1275,12 @@
     `;
   }
 
-  // ==================== 2I. 新外國人探索 ====================
- function renderForeignPanel(state) {
-    if (global.PawaScout) {
+  function renderForeignPanel(state) {
+    if (global.PawaScout && typeof global.PawaScout.renderScoutWorkspace === 'function') {
       return global.PawaScout.renderScoutWorkspace(state);
     }
-    // （保留原本保底邏輯）
+    const fs = state.foreignScouting || { region: 'ALL', candidates: [] };
+    return `
       ${renderRosterHeadcountBar(state.teams[state.userTeamId], state.funds)}
       <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
         <button class="pawa-ctrl-btn primary" data-action="foreign-dispatch" data-region="USA">🇺🇸 派遣北米スカウト (12,000P)</button>
@@ -1438,20 +1291,14 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;">
         ${fs.candidates.map((c) => {
           const p = c.player;
-          const hidden = c.reportPct < 60;
-          const statsLine = p.isPitcher
-            ? `均速 ${hidden ? '???' : p.pitching.avgVelocity + 'km'} / 制球 ${hidden ? '?' : D().getRank(p.pitching.control)} / 體力 ${hidden ? '?' : D().getRank(p.pitching.stamina)}`
-            : `ミート ${hidden ? '?' : D().getRank(p.batting.contact)} / パワー ${D().getRank(p.batting.power)} / 巧打 ${hidden ? '?' : D().getRank(p.batting.takuda)} / 選球 ${hidden ? '?' : D().getRank(p.batting.eye)}`;
           return `
             <div class="pawa-box" style="${c.signed ? 'opacity:0.5;' : ''}">
               <div class="pawa-box-head"><span>${p.name}（${c.regionLabel}）</span><span>調査率 ${c.reportPct}%</span></div>
               <div class="pawa-box-body">
-                <div class="mini-stat-row"><span><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span> ${p.age}歳・${p.batsThrows}</span><span style="color:#b45309;">希望 ${c.askSalary.toLocaleString()} P</span></div>
-                <div class="mini-stat-row"><span>能力預估</span><span>${statsLine}</span></div>
-                <div style="font-size:12px;color:#334155;margin:6px 0;font-weight:700;">球探評語：${c.scoutNote}</div>
-                <div style="display:flex;gap:6px;">
+                <div class="mini-stat-row"><span>${p.age}歳・${p.batsThrows}</span><span style="color:#b45309;">希望 ${c.askSalary.toLocaleString()} P</span></div>
+                <div style="display:flex;gap:6px;margin-top:6px;">
                   <button class="tiny-action-btn" data-action="open-player" data-pid="${p.id}">詳細報告</button>
-                  ${c.signed ? '<span class="army-tag army-2">獲得済</span>' : `<button class="tiny-action-btn" style="background:#bfdbfe;" data-action="foreign-investigate" data-cid="${c.id}">追加調査 (3,000P)</button><button class="tiny-action-btn" style="background:#fde047;margin-left:auto;" data-action="foreign-sign" data-cid="${c.id}">獲得交渉</button>`}
+                  ${c.signed ? '<span class="army-tag army-2">獲得済</span>' : `<button class="tiny-action-btn" style="background:#fde047;margin-left:auto;" data-action="foreign-sign" data-cid="${c.id}">獲得交渉</button>`}
                 </div>
               </div>
             </div>
@@ -1461,7 +1308,6 @@
     `;
   }
 
-  // ==================== 2J. 球團財務與設施投資 ====================
   function renderFinancePanel(state) {
     const team = state.teams[state.userTeamId];
     const fin = team.finance;
@@ -1507,21 +1353,16 @@
           </div>
         </div>
       </div>
-      <div class="ranking-table-wrap">
-        <table class="pawa-table">
-          <thead><tr><th>結算月份</th><th>累計觀眾</th><th>收入累計</th><th>支出累計</th><th>淨額</th><th>期末資金</th></tr></thead>
-          <tbody>${fin.monthlyLedger.length ? fin.monthlyLedger.map((m) => `<tr><td>${m.month}</td><td>${m.attendance.toLocaleString()}人</td><td style="color:#15803d;">${m.revenue.toLocaleString()}</td><td style="color:#dc2626;">${m.expenses.toLocaleString()}</td><td>${m.balance.toLocaleString()}</td><td>${m.funds.toLocaleString()} P</td></tr>`).join('') : `<tr><td colspan="6" style="padding:12px;color:#64748b;">月末推進後自動記錄月度財務報表。</td></tr>`}</tbody>
-        </table>
-      </div>
     `;
   }
 
-  // ==================== 2K. ドラフト指名完整版（12 指標列＋右側即時球探卡） ====================
-  ${state.scoutSystem?.lastLotteryResult ? '<div class="news-ticker-box" style="margin-bottom:8px;min-height:auto;">' + state.scoutSystem.lastLotteryResult + '</div>' : ''}
   function renderDraftPanel(state) {
     const pool = state.draftPool || [];
     const filter = state.draftFilter || 'ALL';
-    const dTab = state.uiDraftTab || 'pitches'; // 12 tabs
+    const dTab = state.uiDraftTab || 'pitches';
+    const lotteryBanner = state.scoutSystem?.lastLotteryResult
+      ? `<div class="news-ticker-box" style="margin-bottom:8px;min-height:auto;">${state.scoutSystem.lastLotteryResult}</div>`
+      : '';
 
     const tabs12 = [
       { id: 'info',    label: '情報',       cls: '' },
@@ -1561,7 +1402,6 @@
       .sort((a, b) => getVal(b) - getVal(a));
 
     const selCand = shown.find((c) => c.id === state.uiSelectedDraftId) || shown[0];
-
     const renderRange = (cur, spread) => {
       const lo = D().clamp(cur - Math.round(spread * 0.4), 20, 90);
       const hi = D().clamp(cur + spread, lo + 5, 96);
@@ -1601,23 +1441,11 @@
           <span style="background:#eff6ff;border:2px solid #2563eb;border-radius:6px;padding:2px 8px;font-weight:900;font-size:12px;color:#1d4ed8;">調査率 ${selCand.scoutPct}%</span>
         </div>
         <div class="mini-stat-row"><span>${selCand.category} / ${selP.age}歳 / ${selP.batsThrows}</span><span>契約金 ${selCand.contractBonus.toLocaleString()}P</span></div>
-        <div class="mini-stat-row" style="background:#fef9c3;"><span>焦點特性</span><span>${selP.isPitcher ? '対左打者 ' + (selP.gradeTraits?.vsLeft || 'C') : '対左投手 ' + (selP.gradeTraits?.vsLeft || 'B')}</span></div>
-        ${selP.isPitcher ? `
-          <div class="mini-stat-row"><span>球速</span><span>均${selP.pitching.avgVelocity} / 最${selP.pitching.maxVelocity}km/h</span></div>
-          <div class="mini-stat-row"><span>制球 / スタミナ</span><span>${renderRankBadge(selP.pitching.control)} / ${renderRankBadge(selP.pitching.stamina)}</span></div>
-          <div class="pitch-diamond-wrap">${renderPitchDiamondSVG(selP.pitching.pitches)}</div>
-        ` : `
-          <div class="mini-stat-row"><span>弾道 / ミート / パワー</span><span>${selP.batting.trajectory} / ${renderRankBadge(selP.batting.contact)} / ${renderRankBadge(selP.batting.power)}</span></div>
-          <div class="mini-stat-row"><span>巧打 / 選球</span><span>${renderRankBadge(selP.batting.takuda)} / ${renderRankBadge(selP.batting.eye)}</span></div>
-          <div class="mini-stat-row"><span>走力 / 肩力 / 守備</span><span>${renderRankBadge(selP.batting.speed)} / ${renderRankBadge(selP.batting.arm)} / ${renderRankBadge(selP.batting.fielding)}</span></div>
-        `}
-        <div style="margin-top:8px;background:#fff;border:2px solid #93c5fd;border-radius:7px;padding:7px 9px;font-size:12px;font-weight:900;color:#1e3a8a;text-align:center;">
-          🎓 ${selCand.background}
-        </div>
+        <div style="margin-top:8px;background:#fff;border:2px solid #93c5fd;border-radius:7px;padding:7px 9px;font-size:12px;font-weight:900;color:#1e3a8a;text-align:center;">🎓 ${selCand.background}</div>
         ${!selCand.drafted ? `
           <div style="display:flex;gap:6px;margin-top:8px;">
-            <button class="pawa-ctrl-btn blue" style="flex:1;justify-content:center;" data-action="scout-draft" data-did="${selCand.id}">🔍 追加調査</button>
-            <button class="pawa-ctrl-btn primary" style="flex:1;justify-content:center;" data-action="pick-draft" data-did="${selCand.id}">✅ 決定指名</button>
+            <button class="pawa-ctrl-btn blue" style="flex:1;justify-content:center;" data-action="scout-draft" data-did="${selCand.id}">🔍 調査</button>
+            <button class="pawa-ctrl-btn primary" style="flex:1;justify-content:center;" data-action="pick-draft" data-did="${selCand.id}">✅ 指名</button>
           </div>
         ` : `<div style="text-align:center;margin-top:8px;font-weight:900;color:#b45309;">第${selCand.draftRound || 1}巡目 指名済（${selCand.draftedBy}）</div>`}
       </div>
@@ -1625,6 +1453,7 @@
 
     return `
       ${renderRosterHeadcountBar(state.teams[state.userTeamId], state.funds)}
+      ${lotteryBanner}
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
         <div style="display:flex;gap:6px;">
           <button class="pawa-ctrl-btn ${filter === 'ALL' ? 'primary' : ''}" data-action="draft-filter" data-val="ALL">全選手 (${pool.filter((x) => !x.drafted).length})</button>
@@ -1633,26 +1462,14 @@
         </div>
         <button class="pawa-ctrl-btn blue" data-action="refresh-draft">🔄 生成新屆候補名單</button>
       </div>
-
       <div class="draft-12tabs">
         ${tabs12.map((t) => `<button class="draft-tab-btn ${t.cls} ${dTab === t.id ? 'active' : ''}" data-action="ui-draft-tab" data-tab="${t.id}">${t.label}</button>`).join('')}
       </div>
-
       <div class="draft-split-layout">
         <div class="ranking-table-wrap" style="max-height:430px;overflow-y:auto;">
           <table class="pawa-table">
             <thead><tr><th>済</th><th>選手名</th><th>守</th>${dynamicHead}<th>指名</th></tr></thead>
-            <tbody>
-              ${shown.map((c) => `
-                <tr style="${selCand && selCand.id === c.id ? 'background:#fff7ed;outline:2px solid #f97316;' : ''};${c.drafted ? 'opacity:0.48;' : ''};cursor:pointer;" data-action="ui-select-draft" data-did="${c.id}">
-                  <td>${c.drafted ? '<span class="army-tag army-2">済</span>' : ''}</td>
-                  <td><span class="nameplate ${posGroupClass(c.player.mainPos)}">${c.player.name}</span></td>
-                  <td><span class="pos-tag ${posGroupClass(c.player.mainPos)}">${D().POS_LABEL_JA[c.player.mainPos]}</span></td>
-                  ${renderDynamicCell(c)}
-                  <td>${c.drafted ? c.draftedBy : `<button class="tiny-action-btn" style="background:#fde047;" data-action="pick-draft" data-did="${c.id}">指名</button>`}</td>
-                </tr>
-              `).join('')}
-            </tbody>
+            <tbody>${shown.map((c) => `<tr style="${selCand && selCand.id === c.id ? 'background:#fff7ed;outline:2px solid #f97316;' : ''};${c.drafted ? 'opacity:0.48;' : ''};cursor:pointer;" data-action="ui-select-draft" data-did="${c.id}"><td>${c.drafted ? '<span class="army-tag army-2">済</span>' : ''}</td><td><span class="nameplate ${posGroupClass(c.player.mainPos)}">${c.player.name}</span></td><td><span class="pos-tag ${posGroupClass(c.player.mainPos)}">${D().POS_LABEL_JA[c.player.mainPos]}</span></td>${renderDynamicCell(c)}<td>${c.drafted ? c.draftedBy : `<button class="tiny-action-btn" style="background:#fde047;" data-action="pick-draft" data-did="${c.id}">指名</button>`}</td></tr>`).join('')}</tbody>
           </table>
         </div>
         <div>${rightCardHtml}</div>
@@ -1660,7 +1477,6 @@
     `;
   }
 
-  // ==================== 2L. 契約更改完整版（雙欄 12 項轉身彈窗＋新舊教練對比卡） ====================
   function renderContractPanel(state) {
     const team = state.teams[state.userTeamId];
     const sorted = [...team.roster].sort((a, b) => b.salary - a.salary);
@@ -1678,58 +1494,30 @@
               <span>${sel.age}歳 / ${sel.yearsPro || 1}年目</span>
               <span>年俸：${sel.salary.toLocaleString()} (現在) → <strong style="color:#1d4ed8;">${selWant.toLocaleString()} (希望)</strong></span>
             </div>
-            <div style="display:flex;gap:6px;">
-              <button class="pawa-ctrl-btn primary" data-action="ui-open-contract-menu" data-pid="${sel.id}">📋 契約・引退・コーチ転身選單</button>
-            </div>
+            <button class="pawa-ctrl-btn primary" data-action="ui-open-contract-menu" data-pid="${sel.id}">📋 契約・引退・コーチ転身選單</button>
           </div>
         </div>
       ` : ''}
-
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <button class="pawa-ctrl-btn ${tab === 'salary' ? 'primary' : ''}" data-action="contract-tab" data-tab="salary">年俸</button>
         <button class="pawa-ctrl-btn ${tab === 'ability' ? 'primary' : ''}" data-action="contract-tab" data-tab="ability">現在能力</button>
         <button class="pawa-ctrl-btn ${tab === 'stats' ? 'primary' : ''}" data-action="contract-tab" data-tab="stats">今季成績</button>
       </div>
-
       <div class="ranking-table-wrap" style="max-height:370px;overflow-y:auto;">
         <table class="pawa-table">
-          <thead>
-            <tr>
-              <th>軍</th><th>名前</th><th>年齢</th><th>年数</th>
-              ${tab === 'salary' ? '<th>前年度年俸</th><th>選手希望</th><th>★星数</th>'
-                : tab === 'ability' ? '<th>核心能力摘要</th><th>★星数</th>'
-                : '<th>今季成績摘要</th><th>★星数</th>'}
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sorted.map((p) => {
-              const want = Math.max(500, Math.round(p.salary * (p.stars > 450 ? 1.15 : 0.92)));
-              const abilSum = p.isPitcher
-                ? `均${p.pitching.avgVelocity} / 制${D().getRank(p.pitching.control)} / 体${D().getRank(p.pitching.stamina)}`
-                : `ミ${D().getRank(p.batting.contact)} パ${D().getRank(p.batting.power)} 巧${D().getRank(p.batting.takuda)} 選${D().getRank(p.batting.eye)}`;
-              const stSum = p.isPitcher
-                ? `防${calcPitcherMetrics(p.seasonStats).era.toFixed(2)} ${p.seasonStats.w}勝${p.seasonStats.l}敗 ${p.seasonStats.sv}S`
-                : `率${fmtAvg(calcBatterMetrics(p.seasonStats).avg)} ${p.seasonStats.hr}本 ${p.seasonStats.rbi}点`;
-              return `
-                <tr style="${sel && sel.id === p.id ? 'background:#fff7ed;' : ''};cursor:pointer;" data-action="select-player" data-pid="${p.id}">
-                  <td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td>
-                  <td><span class="nameplate ${posGroupClass(p.mainPos)}">${p.name}</span></td>
-                  <td>${p.age}</td><td>${p.yearsPro || 1}</td>
-                  ${tab === 'salary' ? `<td>${p.salary.toLocaleString()}</td><td style="color:#1d4ed8;">${want.toLocaleString()}</td><td>★${p.stars}</td>`
-                    : tab === 'ability' ? `<td>${abilSum}</td><td>★${p.stars}</td>`
-                    : `<td>${stSum}</td><td>★${p.stars}</td>`}
-                  <td><button class="tiny-action-btn" style="background:#fde047;" data-action="ui-open-contract-menu" data-pid="${p.id}">交渉・転身</button></td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
+          <thead><tr><th>軍</th><th>名前</th><th>年齢</th><th>年数</th><th>${tab === 'salary' ? '前年度年俸' : '摘要'}</th><th>${tab === 'salary' ? '選手希望' : '★星数'}</th><th>操作</th></tr></thead>
+          <tbody>${sorted.map((p) => {
+            const want = Math.max(500, Math.round(p.salary * (p.stars > 450 ? 1.15 : 0.92)));
+            const sumText = tab === 'ability'
+              ? (p.isPitcher ? `均${p.pitching.avgVelocity} / 制${D().getRank(p.pitching.control)}` : `ミ${D().getRank(p.batting.contact)} パ${D().getRank(p.batting.power)}`)
+              : (p.isPitcher ? `防${calcPitcherMetrics(p.seasonStats).era.toFixed(2)} ${p.seasonStats.w}勝` : `率${fmtAvg(calcBatterMetrics(p.seasonStats).avg)} ${p.seasonStats.hr}本`);
+            return `<tr style="${sel && sel.id === p.id ? 'background:#fff7ed;' : ''};cursor:pointer;" data-action="select-player" data-pid="${p.id}"><td><span class="army-tag ${p.isFirstTeam ? 'army-1' : 'army-2'}">${p.isFirstTeam ? '1' : '2'}</span></td><td><span class="nameplate ${posGroupClass(p.mainPos)}">${p.name}</span></td><td>${p.age}</td><td>${p.yearsPro || 1}</td><td>${tab === 'salary' ? p.salary.toLocaleString() : sumText}</td><td style="color:#1d4ed8;">${tab === 'salary' ? want.toLocaleString() : '★' + p.stars}</td><td><button class="tiny-action-btn" style="background:#fde047;" data-action="ui-open-contract-menu" data-pid="${p.id}">交渉・転身</button></td></tr>`;
+          }).join('')}</tbody>
         </table>
       </div>
     `;
   }
 
-  // 契約更改雙欄 12 項轉身彈窗 ＋ 新舊教練對比卡（對照截圖）
   function renderContractActionModal(state) {
     const pid = state.uiContractModalPid;
     if (!pid) return '';
@@ -1787,7 +1575,6 @@
           <div class="modal-content">
             ${renderCoachCard(newCoach, false)}
             ${renderCoachCard(curCoach, true)}
-
             <div class="role-group-label" style="margin-top:8px;">契約與引退操作</div>
             <div class="contract-matrix-grid" style="margin-bottom:10px;">
               <button class="cm-btn blue"   data-action="contract-renew"   data-pid="${p.id}" data-want="${want}">契約更改 (${want.toLocaleString()}P)</button>
@@ -1797,17 +1584,10 @@
               <button class="cm-btn dark"   data-action="ui-retire-player" data-pid="${p.id}">引退勧告</button>
               <button class="cm-btn blue"   data-action="contract-retain"  data-pid="${p.id}">引退慰留（再戰一年）</button>
             </div>
-
-            <div class="role-group-label">引退転身（點擊先預覽新舊教練對比，確認按鈕立即轉身）</div>
+            <div class="role-group-label">引退転身</div>
             <div class="contract-matrix-grid">
-              ${roleButtons.map((b) => `
-                <button class="cm-btn ${b.cls} ${previewRole === b.role ? 'selected-preview' : ''}" data-action="ui-preview-convert" data-role="${b.role}">
-                  ${b.label}
-                </button>
-              `).join('')}
-              <button class="cm-btn yellow" style="border:3px solid #ea580c;" data-action="contract-convert" data-pid="${p.id}" data-role="${previewRole}">
-                ✅ 確定以「${previewRole}」転身
-              </button>
+              ${roleButtons.map((b) => `<button class="cm-btn ${b.cls} ${previewRole === b.role ? 'selected-preview' : ''}" data-action="ui-preview-convert" data-role="${b.role}">${b.label}</button>`).join('')}
+              <button class="cm-btn yellow" style="border:3px solid #ea580c;" data-action="contract-convert" data-pid="${p.id}" data-role="${previewRole}">✅ 確定以「${previewRole}」転身</button>
             </div>
           </div>
         </div>
@@ -1815,7 +1595,6 @@
     `;
   }
 
-  // ==================== 2M. FA交渉（含底部焦點卡）＆ 自由契約 ====================
   function renderFaPanel(state) {
     const sub = state.faSubTab || 'fa';
     const fas = state.faPool || [];
@@ -1832,80 +1611,34 @@
         </div>
         <button class="pawa-ctrl-btn blue" data-action="refresh-fa">🔄 更新市場名單</button>
       </div>
-
       ${sub === 'fa' ? `
         <div class="ranking-table-wrap">
           <table class="pawa-table">
-            <thead>
-              <tr>
-                <th>選手</th><th>守</th><th>年齡</th><th>ランク</th>
-                ${teams.map((t) => `<th>${t.code}</th>`).join('')}
-                <th>交渉</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${fas.map((f) => `
-                <tr style="${selFa && selFa.id === f.id ? 'background:#fff7ed;outline:2px solid #f97316;' : ''};cursor:pointer;" data-action="ui-select-fa" data-fid="${f.id}">
-                  <td><span class="nameplate ${posGroupClass(f.player.mainPos)}" data-action="open-player" data-pid="${f.player.id}">${f.player.name}</span></td>
-                  <td><span class="pos-tag ${posGroupClass(f.player.mainPos)}">${D().POS_LABEL_JA[f.player.mainPos]}</span></td>
-                  <td>${f.player.age}</td>
-                  <td><span class="rank-badge rank-${f.rank}">${f.rank}</span></td>
-                  ${teams.map((t) => `<td class="${f.bids.includes(t.id) ? 'fa-cell-ok' : 'fa-cell-no'}">${f.bids.includes(t.id) ? '交' : 'X'}</td>`).join('')}
-                  <td>
-                    ${f.signed
-                      ? '<span class="army-tag army-2">契約済</span>'
-                      : `<button class="tiny-action-btn" style="background:#fde047;" data-action="sign-fa" data-fid="${f.id}">交渉する</button>`}
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
+            <thead><tr><th>選手</th><th>守</th><th>年齡</th><th>ランク</th>${teams.map((t) => `<th>${t.code}</th>`).join('')}<th>交渉</th></tr></thead>
+            <tbody>${fas.map((f) => `<tr style="${selFa && selFa.id === f.id ? 'background:#fff7ed;outline:2px solid #f97316;' : ''};cursor:pointer;" data-action="ui-select-fa" data-fid="${f.id}"><td><span class="nameplate ${posGroupClass(f.player.mainPos)}" data-action="open-player" data-pid="${f.player.id}">${f.player.name}</span></td><td><span class="pos-tag ${posGroupClass(f.player.mainPos)}">${D().POS_LABEL_JA[f.player.mainPos]}</span></td><td>${f.player.age}</td><td><span class="rank-badge rank-${f.rank}">${f.rank}</span></td>${teams.map((t) => `<td class="${f.bids.includes(t.id) ? 'fa-cell-ok' : 'fa-cell-no'}">${f.bids.includes(t.id) ? '交' : 'X'}</td>`).join('')}<td>${f.signed ? '<span class="army-tag army-2">契約済</span>' : `<button class="tiny-action-btn" style="background:#fde047;" data-action="sign-fa" data-fid="${f.id}">交渉する</button>`}</td></tr>`).join('')}</tbody>
           </table>
         </div>
         ${selFa ? `
           <div class="fa-focus-card">
-            <div class="fa-cap-avatar">
-              <span>${D().POS_LABEL_JA[selFa.player.mainPos]}</span>
-              <span style="font-size:10px;color:#fff;">RANK ${selFa.rank}</span>
-            </div>
+            <div class="fa-cap-avatar"><span>${D().POS_LABEL_JA[selFa.player.mainPos]}</span><span style="font-size:10px;color:#fff;">RANK ${selFa.rank}</span></div>
             <div>
-              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                <span class="nameplate ${posGroupClass(selFa.player.mainPos)}" style="font-size:16px;" data-action="open-player" data-pid="${selFa.player.id}">${selFa.player.name}</span>
-                <span class="pos-tag ${posGroupClass(selFa.player.mainPos)}">${D().POS_LABEL_JA[selFa.player.mainPos]}</span>
-                <strong>${selFa.player.age}歳 / ★${selFa.player.stars}</strong>
-              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span class="nameplate ${posGroupClass(selFa.player.mainPos)}" style="font-size:16px;" data-action="open-player" data-pid="${selFa.player.id}">${selFa.player.name}</span><strong>${selFa.player.age}歳 / ★${selFa.player.stars}</strong></div>
               <div style="font-weight:900;font-size:16px;color:#1d4ed8;">希望年俸：${selFa.askSalary.toLocaleString()} P × ${selFa.years}年</div>
             </div>
-            <div class="fa-quote-bubble">
-              💬 「${selFa.quote || '評価してもらうところに行きたい'}」
-              ${!selFa.signed ? `<div style="margin-top:8px;"><button class="pawa-ctrl-btn primary" data-action="sign-fa" data-fid="${selFa.id}">✍ 正式提出報價交渉</button></div>` : ''}
-            </div>
+            <div class="fa-quote-bubble">💬 「${selFa.quote || '評価してもらうところに行きたい'}」</div>
           </div>
         ` : ''}
       ` : `
         <div class="ranking-table-wrap">
           <table class="pawa-table">
             <thead><tr><th>選手</th><th>守</th><th>年齡</th><th>狀態</th><th>前年度年俸</th><th>選手希望</th><th>★星数</th><th>獲得</th></tr></thead>
-            <tbody>
-              ${frees.map((fa) => `
-                <tr>
-                  <td><span class="nameplate ${posGroupClass(fa.player.mainPos)}" data-action="open-player" data-pid="${fa.player.id}">${fa.player.name}</span></td>
-                  <td><span class="pos-tag ${posGroupClass(fa.player.mainPos)}">${D().POS_LABEL_JA[fa.player.mainPos]}</span></td>
-                  <td>${fa.player.age}</td>
-                  <td><span class="army-tag ${fa.status === '帰国予定' ? 'army-2' : 'army-1'}">${fa.status}</span></td>
-                  <td>${fa.prevSalary.toLocaleString()}</td>
-                  <td style="color:#1d4ed8;">${fa.askSalary.toLocaleString()}</td>
-                  <td>★${fa.player.stars}</td>
-                  <td>${fa.signed ? '<span class="army-tag army-2">獲得済</span>' : `<button class="tiny-action-btn" style="background:#fde047;" data-action="sign-free-agent" data-fid="${fa.id}">獲得する</button>`}</td>
-                </tr>
-              `).join('')}
-            </tbody>
+            <tbody>${frees.map((fa) => `<tr><td><span class="nameplate ${posGroupClass(fa.player.mainPos)}" data-action="open-player" data-pid="${fa.player.id}">${fa.player.name}</span></td><td><span class="pos-tag ${posGroupClass(fa.player.mainPos)}">${D().POS_LABEL_JA[fa.player.mainPos]}</span></td><td>${fa.player.age}</td><td><span class="army-tag ${fa.status === '帰国予定' ? 'army-2' : 'army-1'}">${fa.status}</span></td><td>${fa.prevSalary.toLocaleString()}</td><td style="color:#1d4ed8;">${fa.askSalary.toLocaleString()}</td><td>★${fa.player.stars}</td><td>${fa.signed ? '<span class="army-tag army-2">獲得済</span>' : `<button class="tiny-action-btn" style="background:#fde047;" data-action="sign-free-agent" data-fid="${fa.id}">獲得する</button>`}</td></tr>`).join('')}</tbody>
           </table>
         </div>
       `}
     `;
   }
 
-  // ==================== 2N. トレード交渉（5守位篩選＋現金籌碼） ====================
   function renderTradePanel(state) {
     const tr = state.tradeUI || { partnerId: Object.keys(state.teams).find((id) => id !== state.userTeamId), offerIds: [], wantIds: [], offerFunds: 0, wantFunds: 0 };
     const myTeam = state.teams[state.userTeamId];
@@ -1929,11 +1662,6 @@
     const starScore = wantVal === 0 ? 0 : (ratio >= 1.15 ? 5 : ratio >= 0.98 ? 4 : ratio >= 0.86 ? 3 : ratio >= 0.72 ? 2 : 1);
     const rateLabel = ['尚未選擇', 'かなり低い', '低い', '五分五分', '高い', '成立濃厚'][starScore];
 
-    const posTabs = [
-      { id: 'ALL', label: '全選手' }, { id: 'P', label: '投手' }, { id: 'B', label: '野手' },
-      { id: 'C', label: '捕手' }, { id: 'IF', label: '内野手' }, { id: 'OF', label: '外野手' }
-    ];
-
     return `
       <div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <div><strong>交渉相手球団：</strong>
@@ -1942,18 +1670,14 @@
           </select>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
-          ${posTabs.map((t) => `<button class="pawa-ctrl-btn ${posF === t.id ? 'primary' : ''}" style="padding:4px 10px;font-size:12px;" data-action="ui-trade-pos-filter" data-val="${t.id}">${t.label}</button>`).join('')}
+          ${[{ id: 'ALL', label: '全選手' }, { id: 'P', label: '投手' }, { id: 'B', label: '野手' }, { id: 'C', label: '捕手' }, { id: 'IF', label: '内野手' }, { id: 'OF', label: '外野手' }].map((t) => `<button class="pawa-ctrl-btn ${posF === t.id ? 'primary' : ''}" style="padding:4px 10px;font-size:12px;" data-action="ui-trade-pos-filter" data-val="${t.id}">${t.label}</button>`).join('')}
         </div>
       </div>
-
       <div class="trade-stage">
         <div>
           <div class="role-group-label">${myTeam.name} 放出籌碼 (${offerVal}★)</div>
           ${offerPs.map((p) => `<div class="slot-card" style="margin-bottom:4px;"><span class="nameplate ${posGroupClass(p.mainPos)}">${p.name}</span><span>★${p.stars}</span><button class="tiny-action-btn" data-action="trade-toggle-offer" data-pid="${p.id}">✕</button></div>`).join('') || '<div style="color:#64748b;padding:6px;font-size:12px;">由下方自軍名單點選加入</div>'}
-          <div class="mini-stat-row" style="margin-top:6px;background:#fef08a;">
-            <span>追加現金：${(tr.offerFunds || 0).toLocaleString()} P</span>
-            <div><button class="tiny-action-btn" data-action="trade-funds" data-side="offer" data-delta="-10000">-1萬</button><button class="tiny-action-btn" data-action="trade-funds" data-side="offer" data-delta="10000">+1萬</button></div>
-          </div>
+          <div class="mini-stat-row" style="margin-top:6px;background:#fef08a;"><span>追加現金：${(tr.offerFunds || 0).toLocaleString()} P</span><div><button class="tiny-action-btn" data-action="trade-funds" data-side="offer" data-delta="-10000">-1萬</button><button class="tiny-action-btn" data-action="trade-funds" data-side="offer" data-delta="10000">+1萬</button></div></div>
         </div>
         <div style="text-align:center;">
           <button class="pawa-ctrl-btn danger" style="animation:none;width:100%;justify-content:center;" data-action="exec-trade" ${starScore === 0 ? 'disabled' : ''}>⇄ 依頼する</button>
@@ -1963,31 +1687,16 @@
         <div>
           <div class="role-group-label" style="background:#0f766e;">${partner.name} 獲得目標 (${wantVal}★)</div>
           ${wantPs.map((p) => `<div class="slot-card" style="margin-bottom:4px;"><span class="nameplate ${posGroupClass(p.mainPos)}">${p.name}</span><span>★${p.stars}</span><button class="tiny-action-btn" data-action="trade-toggle-want" data-pid="${p.id}">✕</button></div>`).join('') || '<div style="color:#64748b;padding:6px;font-size:12px;">由下方對方名單點選加入</div>'}
-          <div class="mini-stat-row" style="margin-top:6px;background:#fef08a;">
-            <span>要求現金：${(tr.wantFunds || 0).toLocaleString()} P</span>
-            <div><button class="tiny-action-btn" data-action="trade-funds" data-side="want" data-delta="-10000">-1萬</button><button class="tiny-action-btn" data-action="trade-funds" data-side="want" data-delta="10000">+1萬</button></div>
-          </div>
+          <div class="mini-stat-row" style="margin-top:6px;background:#fef08a;"><span>要求現金：${(tr.wantFunds || 0).toLocaleString()} P</span><div><button class="tiny-action-btn" data-action="trade-funds" data-side="want" data-delta="-10000">-1萬</button><button class="tiny-action-btn" data-action="trade-funds" data-side="want" data-delta="10000">+1萬</button></div></div>
         </div>
       </div>
-
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <div class="pawa-box">
-          <div class="pawa-box-head"><span>${myTeam.shortName} 選手一覧 (${myTeam.roster.filter(filterFn).length}人)</span></div>
-          <div class="pawa-box-body" style="max-height:240px;">
-            ${myTeam.roster.filter(filterFn).map((p) => `<div class="slot-card" style="margin-bottom:4px;" data-action="trade-toggle-offer" data-pid="${p.id}"><span class="nameplate ${posGroupClass(p.mainPos)}" style="flex:1;">${p.name}</span><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span><span style="font-size:12px;font-weight:900;">${p.age}歳 ★${p.stars}</span></div>`).join('')}
-          </div>
-        </div>
-        <div class="pawa-box">
-          <div class="pawa-box-head"><span>${partner.shortName} 選手一覧 (${partner.roster.filter(filterFn).length}人)</span></div>
-          <div class="pawa-box-body" style="max-height:240px;">
-            ${partner.roster.filter(filterFn).map((p) => `<div class="slot-card" style="margin-bottom:4px;" data-action="trade-toggle-want" data-pid="${p.id}"><span class="nameplate ${posGroupClass(p.mainPos)}" style="flex:1;">${p.name}</span><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span><span style="font-size:12px;font-weight:900;">${p.age}歳 ★${p.stars}</span></div>`).join('')}
-          </div>
-        </div>
+        <div class="pawa-box"><div class="pawa-box-head"><span>${myTeam.shortName} 選手一覧</span></div><div class="pawa-box-body" style="max-height:240px;">${myTeam.roster.filter(filterFn).map((p) => `<div class="slot-card" style="margin-bottom:4px;" data-action="trade-toggle-offer" data-pid="${p.id}"><span class="nameplate ${posGroupClass(p.mainPos)}" style="flex:1;">${p.name}</span><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span><span style="font-size:12px;font-weight:900;">${p.age}歳 ★${p.stars}</span></div>`).join('')}</div></div>
+        <div class="pawa-box"><div class="pawa-box-head"><span>${partner.shortName} 選手一覧</span></div><div class="pawa-box-body" style="max-height:240px;">${partner.roster.filter(filterFn).map((p) => `<div class="slot-card" style="margin-bottom:4px;" data-action="trade-toggle-want" data-pid="${p.id}"><span class="nameplate ${posGroupClass(p.mainPos)}" style="flex:1;">${p.name}</span><span class="pos-tag ${posGroupClass(p.mainPos)}">${D().POS_LABEL_JA[p.mainPos]}</span><span style="font-size:12px;font-weight:900;">${p.age}歳 ★${p.stars}</span></div>`).join('')}</div></div>
       </div>
     `;
   }
 
-  // ==================== 3. 完整 7 分頁選手能力卡 Modal（深度強化版） ====================
   function findPlayerAnywhere(state, pid) {
     for (const t of Object.values(state.teams)) {
       const f = t.roster.find((p) => p.id === pid);
@@ -2044,7 +1753,6 @@
     `;
 
     let tabBody = '';
-
     if (tab === 'ability') {
       const leftStats = player.isPitcher
         ? `
@@ -2096,12 +1804,7 @@
             <div class="stat-line"><span>プロスピ球種綜合</span>${renderRankBadge(repScore)}<span class="stat-val-num">${repScore}</span></div>
           </div>
           <div>
-            <div class="role-group-label" style="margin-top:0;">變化球詳細（變化量・キレ銳度）</div>
-            <table class="pawa-table" style="margin-bottom:10px;">
-              <thead><tr><th>球種</th><th>方向</th><th>變化量</th><th>キレ銳度</th></tr></thead>
-              <tbody>${(player.pitching.pitches || []).map((pt) => `<tr><td>${pt.name}</td><td>${pt.dir}</td><td>Lv.${pt.level}</td><td>${renderRankBadge(pt.sharpness || 60)} ${pt.sharpness || 60}</td></tr>`).join('') || '<tr><td colspan="4">無變化球</td></tr>'}</tbody>
-            </table>
-            <div class="role-group-label">本季 ＆ 通算投球 Sabermetrics</div>
+            <div class="role-group-label" style="margin-top:0;">本季 ＆ 通算投球 Sabermetrics</div>
             <table class="pawa-table">
               <thead><tr><th>區間</th><th>登板</th><th>投球回</th><th>防御率</th><th>FIP</th><th>WHIP</th><th>K/9</th><th>BB/9</th><th>勝-敗-S</th></tr></thead>
               <tbody>
@@ -2130,7 +1833,6 @@
         </table>
       `;
     } else if (tab === 'defense') {
-      // 9 守位個別適性等級格 + 野手/投手起用設定
       const allPos = [
         { k: 'P', label: '投手' }, { k: 'C', label: '捕手' }, { k: '1B', label: '一塁' },
         { k: '2B', label: '二塁' }, { k: '3B', label: '三塁' }, { k: 'SS', label: '遊撃' },
@@ -2142,138 +1844,55 @@
         const isMain = player.mainPos === pos.k;
         const isSub = subs.has(pos.k);
         const val = isMain ? baseFld : isSub ? Math.max(30, baseFld - 10) : 0;
-        return `
-          <div class="pos-apt-cell ${isMain ? 'main' : ''}">
-            <span><span class="pos-tag ${posGroupClass(pos.k)}">${D().POS_LABEL_JA[pos.k]}</span> ${pos.label}</span>
-            <span>${val > 0 ? renderRankBadge(val) : '<span style="color:#cbd5e1;">-</span>'}</span>
-          </div>
-        `;
+        return `<div class="pos-apt-cell ${isMain ? 'main' : ''}"><span><span class="pos-tag ${posGroupClass(pos.k)}">${D().POS_LABEL_JA[pos.k]}</span> ${pos.label}</span><span>${val > 0 ? renderRankBadge(val) : '<span style="color:#cbd5e1;">-</span>'}</span></div>`;
       }).join('');
-
       const batterUsageOpts = ['スタメン固定', '調子次第', '対左先発', '代打の切り札', '代走要員', '守備固め'];
       tabBody = `
         <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:12px;">
+          <div class="pawa-box"><div class="pawa-box-head"><span>各守備位置適性</span></div><div class="pawa-box-body"><div class="pos-apt-grid">${posGrid}</div></div></div>
           <div class="pawa-box">
-            <div class="pawa-box-head"><span>各守備位置適性（主守位＋サブポジ）</span></div>
+            <div class="pawa-box-head"><span>起用方針・コンディション</span></div>
             <div class="pawa-box-body">
-              <div class="pos-apt-grid">${posGrid}</div>
-              <div class="mini-stat-row"><span>走力 / 肩力</span><span>${renderRankBadge(player.batting.speed)} ${player.batting.speed} / ${renderRankBadge(player.batting.arm)} ${player.batting.arm}</span></div>
-              <div class="mini-stat-row"><span>守備力 / 捕球</span><span>${renderRankBadge(player.batting.fielding)} ${player.batting.fielding} / ${renderRankBadge(player.batting.catching)} ${player.batting.catching}</span></div>
-            </div>
-          </div>
-          <div class="pawa-box">
-            <div class="pawa-box-head"><span>起用方針・コンディション管理</span></div>
-            <div class="pawa-box-body">
-              <div class="mini-stat-row"><span>登錄狀態</span><span>${player.isFirstTeam ? '1軍登錄中' : '2軍調整中'} ${player.locked ? '🔒 ロック中' : ''}</span></div>
-              ${player.isPitcher ? `
-                <div class="mini-stat-row"><span>投手起用法</span><span>${player.pitching.usage}</span></div>
-              ` : `
-                <label class="mini-stat-row"><span>野手起用方針</span>
-                  <select class="usage-select" data-action="ui-set-batter-usage" data-pid="${player.id}">
-                    ${batterUsageOpts.map((u) => `<option value="${u}" ${(player.batterUsage || '調子次第') === u ? 'selected' : ''}>${u}</option>`).join('')}
-                  </select>
-                </label>
-              `}
+              <div class="mini-stat-row"><span>登錄狀態</span><span>${player.isFirstTeam ? '1軍登錄中' : '2軍調整中'}</span></div>
+              ${player.isPitcher ? `<div class="mini-stat-row"><span>投手起用法</span><span>${player.pitching.usage}</span></div>` : `<label class="mini-stat-row"><span>野手起用方針</span><select class="usage-select" data-action="ui-set-batter-usage" data-pid="${player.id}">${batterUsageOpts.map((u) => `<option value="${u}" ${(player.batterUsage || '調子次第') === u ? 'selected' : ''}>${u}</option>`).join('')}</select></label>`}
               <div class="mini-stat-row"><span>累積疲勞 / 休養</span><span>${player.fatigue || 0}%（休養 ${player.daysRest || 0} 日）</span></div>
-              <div class="mini-stat-row"><span>本季失策數</span><span>${player.seasonStats.errors || 0} 次</span></div>
-              <div class="mini-stat-row"><span>目前練習設定</span><span>${(D().TRAINING_MENUS.find((m) => m.id === player.practiceMenu) || { label: 'おまかせ' }).label}</span></div>
             </div>
           </div>
         </div>
       `;
     } else if (tab === 'profile') {
       tabBody = `
-        <div class="pawa-box">
-          <div class="pawa-box-head"><span>選手プロフィール</span></div>
-          <div class="pawa-box-body" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <div class="mini-stat-row"><span>選手名</span><span>${player.name}</span></div>
-            <div class="mini-stat-row"><span>背番號</span><span>#${player.number}</span></div>
-            <div class="mini-stat-row"><span>所屬球団</span><span>${team ? team.name : '自由／候補'}</span></div>
-            <div class="mini-stat-row"><span>年齡 / 職棒年資</span><span>${player.age}歳 / ${player.yearsPro || 1}年目</span></div>
-            <div class="mini-stat-row"><span>投打習慣</span><span>${player.batsThrows}</span></div>
-            <div class="mini-stat-row"><span>投打姿勢 (フォーム)</span><span>${player.form}</span></div>
-            <div class="mini-stat-row"><span>推估年俸</span><span>${player.salary.toLocaleString()} P</span></div>
-            <div class="mini-stat-row"><span>綜合評價星數</span><span>★ ${player.stars}</span></div>
-          </div>
-        </div>
+        <div class="pawa-box"><div class="pawa-box-head"><span>選手プロフィール</span></div><div class="pawa-box-body" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="mini-stat-row"><span>選手名</span><span>${player.name}</span></div>
+          <div class="mini-stat-row"><span>背番號</span><span>#${player.number}</span></div>
+          <div class="mini-stat-row"><span>年齡 / 年資</span><span>${player.age}歳 / ${player.yearsPro || 1}年目</span></div>
+          <div class="mini-stat-row"><span>投打習慣</span><span>${player.batsThrows}</span></div>
+          <div class="mini-stat-row"><span>フォーム</span><span>${player.form}</span></div>
+          <div class="mini-stat-row"><span>年俸 / 星數</span><span>${player.salary.toLocaleString()} P / ★${player.stars}</span></div>
+        </div></div>
       `;
     } else if (tab === 'growth') {
-      const gTypes = ['早熟', '普通', '晩成', '超晩成'];
-      const gType = gTypes[hashNum(player.id) % 4];
-      const peakAge = { '早熟': 26, '普通': 29, '晩成': 32, '超晩成': 34 }[gType];
-      const stage = player.age < peakAge - 2 ? '急速成長期 ⏫' : player.age <= peakAge + 1 ? '全盛巔峰期 ★' : '經驗維持／衰退期 ↘';
+      const gType = player.growthType || ['早熟', '普通', '晩成', '超晩成'][hashNum(player.id) % 4];
+      const peakAge = { '早熟': 26, '普通': 29, '晩成': 32, '超晩成': 34 }[gType] || 29;
       const room = Math.max(0, (peakAge - player.age) * 3);
-
-      const potItems = player.isPitcher
-        ? [
-            { label: 'コントロール', cur: player.pitching.control, max: D().clamp(player.pitching.control + room + 4, player.pitching.control, 98) },
-            { label: 'スタミナ',     cur: player.pitching.stamina, max: D().clamp(player.pitching.stamina + room + 3, player.pitching.stamina, 98) },
-            { label: '均速(換算)',   cur: D().clamp((player.pitching.avgVelocity - 125) * 3, 20, 95), max: D().clamp((player.pitching.avgVelocity - 125) * 3 + Math.round(room * 0.6), 25, 98) }
-          ]
-        : [
-            { label: 'ミート', cur: player.batting.contact,  max: D().clamp(player.batting.contact + room + 3, player.batting.contact, 95) },
-            { label: 'パワー', cur: player.batting.power,    max: D().clamp(player.batting.power + room + 4, player.batting.power, 98) },
-            { label: '巧打',   cur: player.batting.takuda,   max: D().clamp(player.batting.takuda + room + 5, player.batting.takuda, 98) },
-            { label: '選球',   cur: player.batting.eye,      max: D().clamp(player.batting.eye + room + 5, player.batting.eye, 98) },
-            { label: '走力',   cur: player.batting.speed,    max: D().clamp(player.batting.speed + Math.round(room * 0.6), player.batting.speed, 98) },
-            { label: '守備力', cur: player.batting.fielding, max: D().clamp(player.batting.fielding + room + 3, player.batting.fielding, 98) }
-          ];
-
-      const ageTicks = [20, 23, 26, 29, 32, 35, 38];
-      const bars = ageTicks.map((a) => {
-        const dist = Math.abs(a - peakAge);
-        const h = D().clamp(96 - dist * (a > peakAge ? 7 : 5), 28, 96);
+      const bars = [20, 23, 26, 29, 32, 35, 38].map((a) => {
+        const h = D().clamp(96 - Math.abs(a - peakAge) * (a > peakAge ? 7 : 5), 28, 96);
         const isCur = Math.abs(player.age - a) <= 1;
         return `<div style="flex:1;text-align:center;"><div style="height:${h}px;background:${isCur ? '#f97316' : '#3b82f6'};border-radius:4px 4px 0 0;margin:0 4px;"></div><div style="font-size:11px;font-weight:900;">${a}歳</div></div>`;
       }).join('');
-
       tabBody = `
-        <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:10px;">
-          <div class="pawa-box">
-            <div class="pawa-box-head"><span>潜在能力データ（現況 vs. 預估上限）</span><span>成長型：${gType}</span></div>
-            <div class="pawa-box-body">
-              ${potItems.map((it) => `
-                <div style="margin-bottom:8px;">
-                  <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;margin-bottom:3px;">
-                    <span>${it.label}</span>
-                    <span>現 ${it.cur} ${renderRankBadge(it.cur)} → 上限 ${it.max} ${renderRankBadge(it.max)}</span>
-                  </div>
-                  <div class="pot-bar-track"><div class="pot-bar-max" style="width:${it.max}%;"></div><div class="pot-bar-cur" style="width:${it.cur}%;"></div></div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-          <div class="pawa-box">
-            <div class="pawa-box-head"><span>生涯成長曲線（顛峰 ${peakAge}歳）</span><span>${stage}</span></div>
-            <div class="pawa-box-body">
-              <div style="display:flex;align-items:flex-end;height:126px;padding:10px 8px 0;background:#eff6ff;border-radius:8px;margin-bottom:8px;">${bars}</div>
-              <div class="mini-stat-row"><span>目前星數 / 預估巔峰</span><span>★${player.stars} → ★${D().clamp(player.stars + room * 5, player.stars, 950)}</span></div>
-              <div class="mini-stat-row"><span>巧打・選球抗衰老</span><span>高（32歳後維持紀律）</span></div>
-            </div>
-          </div>
-        </div>
+        <div class="pawa-box"><div class="pawa-box-head"><span>潜在能力データ（成長型：${gType} / 顛峰 ${peakAge}歳）</span></div><div class="pawa-box-body">
+          <div style="display:flex;align-items:flex-end;height:126px;padding:10px 8px 0;background:#eff6ff;border-radius:8px;margin-bottom:8px;">${bars}</div>
+          <div class="mini-stat-row"><span>目前星數 / 預估巔峰</span><span>★${player.stars} → ★${D().clamp(player.stars + room * 5, player.stars, 950)}</span></div>
+        </div></div>
       `;
     } else if (tab === 'traits') {
-      const descMap = {
-        'アーチスト': '擊出高彈道全壘打的頂級重砲金特。',
-        '安打製造機': '顯著提升擊球形成安打的機率（BABIP 大幅加成）。',
-        'パワーヒッター': '提升全壘打機率與長打輸出。',
-        'アベレージヒッター': '強化安打效率，穩定拉高打率。',
-        '選球眼': '額外提升四壞球保送率（BB%）。',
-        '三振': '較易被變化球引誘揮空，三振率上升。',
-        'キレ○': '提升變化球銳度，全面加強プロスピ球種壓制力。',
-        '奪三振': '兩好球決勝球三振率顯著提升。',
-        '怪物球威': '直球與變化球壓制力全方位強化。',
-        '四球': '控球容易跑掉，保送率上升。',
-        '一発': '失投偏高時較容易挨全壘打。'
-      };
+      const descMap = {};
+      Object.entries(D().ABILITY_CATALOG || {}).forEach(([k, v]) => { descMap[k] = v.desc; });
       tabBody = `
-        <div class="pawa-box">
-          <div class="pawa-box-head"><span>選手特性・特殊能力詳細效果</span></div>
-          <div class="pawa-box-body">
-            ${(player.abilities || []).length ? player.abilities.map((a) => `<div class="mini-stat-row"><strong>${a}</strong><span style="color:#334155;">${descMap[a] || '於比賽模擬關鍵打席中發揮特殊效果。'}</span></div>`).join('') : '<div style="color:#64748b;padding:12px;">目前尚無特殊能力。</div>'}
-          </div>
-        </div>
+        <div class="pawa-box"><div class="pawa-box-head"><span>選手特性・特殊能力詳細效果</span></div><div class="pawa-box-body">
+          ${(player.abilities || []).length ? player.abilities.map((a) => `<div class="mini-stat-row"><strong>${a}</strong><span style="color:#334155;">${descMap[a] || '於比賽模擬關鍵打席中發揮特殊效果。'}</span></div>`).join('') : '<div style="color:#64748b;padding:12px;">目前尚無特殊能力。</div>'}
+        </div></div>
       `;
     }
 
@@ -2306,7 +1925,6 @@
     `;
   }
 
-  // ==================== 4. 早送り設定 MENU Modal ====================
   function renderFastForwardModal(state) {
     if (!state.showFFModal) return '';
     const team = state.teams[state.userTeamId];
@@ -2338,7 +1956,6 @@
     `;
   }
 
-  // ==================== 5. 總渲染入口 ====================
   function renderApp(state) {
     const userTeam = state.teams[state.userTeamId];
     return `
@@ -2367,7 +1984,6 @@
     `;
   }
 
-  // ==================== 6. 內建擴充介面事件代理（免改 app.js） ====================
   function rerender(state) {
     const root = document.getElementById('app') || document.body;
     root.innerHTML = renderApp(state);
