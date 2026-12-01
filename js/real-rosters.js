@@ -1,186 +1,282 @@
-/**
+/* =========================================================
  * js/real-rosters.js
- * NPB 12 球團真實現役看板選手資料庫（含台灣旅日選手與各隊主力）
- */
+ * NPB 12 球團現役陣容與能力資料庫（含旅日台灣選手）：
+ * - 野手四維：contact(ミート) / power(パワー) / takuda(巧打) / eye(選球)
+ * - 投手物理：avgVelocity(均速) / maxVelocity(最速) / pitches(プロスピ分級)
+ * ========================================================= */
 (function (global) {
   'use strict';
 
-  const PawaSim = (global.PawaSim = global.PawaSim || {});
+  const D = () => global.PawaData;
 
-  // 欄位格式：[姓名, 主守位, 副守位陣列, 投打(R/L/S), 年齡, 星數參考階級(star/regular/bench/prospect), 國籍, 投手定位(SP/RP/CL), 特殊能力陣列, 捕手引導(1-7)]
-  const REAL_NPB_PLAYERS = {
-    // 読売ジャイアンツ (G)
+  // 各隊精選主力與核心輪值／打線名單
+  const REAL_ROSTER_SPECS = {
+    // ==================== セ・リーグ ====================
     G: [
-      ['岡本 和真', '3B', ['1B', 'LF'], 'RR', 29, 'star', 'JPN', null, ['アーチスト', '広角打法', 'チャンスB'], 4],
-      ['吉川 尚輝', '2B', ['SS'], 'RL', 31, 'star', 'JPN', null, ['守備職人', '走塁B', '固め打ち'], 4],
-      ['坂本 勇人', '3B', ['SS', '1B'], 'RR', 37, 'regular', 'JPN', null, ['アベレージヒッター', '広角打法', '代打○'], 4],
-      ['丸 佳浩',   'LF', ['CF', 'RF'], 'LL', 36, 'regular', 'JPN', null, ['選球眼', '流し打ち'], 4],
-      ['門脇 誠',   'SS', ['2B', '3B'], 'RL', 25, 'regular', 'JPN', null, ['守備職人', '盗塁B'], 4],
-      ['大城 卓三', 'C',  ['1B'], 'RL', 33, 'regular', 'JPN', null, ['パワーヒッター', 'キャッチャーB'], 6],
-      ['岸田 行倫', 'C',  [], 'RR', 29, 'bench', 'JPN', null, ['送球B'], 6],
-      ['浅野 翔吾', 'RF', ['CF'], 'RR', 21, 'prospect', 'JPN', null, ['パワーヒッター'], 4],
-      ['戸郷 翔征', 'P',  [], 'RR', 26, 'star', 'JPN', 'SP', ['奪三振', 'ノビB', '闘志'], 4],
-      ['山崎 伊織', 'P',  [], 'RL', 27, 'star', 'JPN', 'SP', ['精密機械', '打たれ強さB', '緩急○'], 4],
-      ['大勢',      'P',  [], 'RR', 26, 'star', 'JPN', 'CL', ['怪童', 'ノビB', '強心臓'], 4],
-      ['グリフィン', 'P', [], 'LL', 30, 'regular', 'USA', 'SP', ['クロスファイヤー', 'キレ○'], 4],
-      ['マルティネス', 'P', [], 'RR', 29, 'star', 'CUB', 'CL', ['鉄腕', '奪三振', '重い球'], 4]
+      { name: '戸郷翔征', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 26, num: 13, bats: '右投右打',
+        velo: [148, 155], ctrl: 72, stam: 84, pitches: [{ name: 'フォーク', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 3 }], abil: ['奪三振', 'キレ○'] },
+      { name: '山崎伊織', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 19, bats: '右投左打',
+        velo: [147, 153], ctrl: 78, stam: 80, pitches: [{ name: 'カットボール', dir: 'RIGHT', level: 4 }, { name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'シンカー', dir: 'DOWN_LEFT', level: 2 }], abil: ['対ピンチ'] },
+      { name: '赤星優志', isP: true, pos: 'P', role: 'SP', tier: 'regular', first: true, age: 27, num: 31, bats: '右投右打',
+        velo: [146, 152], ctrl: 68, stam: 74, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'フォーク', dir: 'DOWN', level: 3 }], abil: [] },
+      { name: '大勢', isP: true, pos: 'P', role: 'CL', tier: 'star', first: true, age: 27, num: 15, bats: '右投右打',
+        velo: [154, 161], ctrl: 62, stam: 36, pitches: [{ name: 'カットボール', dir: 'RIGHT', level: 5 }, { name: 'フォーク', dir: 'DOWN', level: 4 }], abil: ['奪三振', 'ノビB'] },
+      { name: '中川皓太', isP: true, pos: 'P', role: 'RP', tier: 'regular', first: true, age: 32, num: 41, bats: '左投左打',
+        velo: [145, 151], ctrl: 70, stam: 35, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'チェンジアップ', dir: 'DOWN', level: 3 }], abil: ['対左打者'] },
+      { name: '岡本和真', isP: false, pos: '3B', tier: 'star', first: true, age: 30, num: 25, bats: '右投右打',
+        bat: { traj: 4, con: 66, pow: 88, tak: 68, eye: 74, spd: 46, arm: 74, fld: 68, cat: 56 }, abil: ['パワーヒッター', '広角打法'] },
+      { name: '吉川尚輝', isP: false, pos: '2B', tier: 'star', first: true, age: 31, num: 2, bats: '右投左打',
+        bat: { traj: 2, con: 70, pow: 54, tak: 74, eye: 64, spd: 82, arm: 68, fld: 78, cat: 56 }, abil: ['流し打ち', '盗塁B'] },
+      { name: '坂本勇人', isP: false, pos: 'SS', tier: 'regular', first: true, age: 38, num: 6, bats: '右投右打',
+        bat: { traj: 3, con: 62, pow: 68, tak: 72, eye: 70, spd: 45, arm: 66, fld: 65, cat: 52 }, abil: ['チャンス', '流し打ち'] },
+      { name: '丸佳浩', isP: false, pos: 'RF', tier: 'regular', first: true, age: 37, num: 8, bats: '左投左打',
+        bat: { traj: 3, con: 64, pow: 72, tak: 66, eye: 82, spd: 52, arm: 66, fld: 72, cat: 52 }, abil: ['選球眼'] },
+      { name: '甲斐拓也', isP: false, pos: 'C', tier: 'regular', first: true, age: 34, num: 10, bats: '右投右打',
+        bat: { traj: 2, con: 48, pow: 56, tak: 50, eye: 58, spd: 42, arm: 86, fld: 78, cat: 82 }, abil: ['キャッチャーB'] }
     ],
-    // 阪神タイガース (T)
+
     T: [
-      ['近本 光司', 'CF', ['LF'], 'LL', 31, 'star', 'JPN', null, ['安打製造機', '盗塁B', '走塁B'], 4],
-      ['中野 拓夢', '2B', ['SS'], 'RL', 29, 'star', 'JPN', null, ['アベレージヒッター', '守備職人', '粘り打ち'], 4],
-      ['森下 翔太', 'RF', ['CF'], 'RR', 25, 'star', 'JPN', null, ['チャンスB', 'パワーヒッター', '勝負師'], 4],
-      ['大山 悠輔', '1B', ['3B'], 'RR', 31, 'star', 'JPN', null, ['広角打法', '選球眼', '逆境○'], 4],
-      ['佐藤 輝明', '3B', ['RF', '1B'], 'RL', 27, 'star', 'JPN', null, ['パワーヒッター', '三振', '広角砲'], 4],
-      ['木浪 聖也', 'SS', ['2B', '3B'], 'RL', 31, 'regular', 'JPN', null, ['固め打ち', '守備職人'], 4],
-      ['坂本 誠志郎', 'C', [], 'RR', 32, 'regular', 'JPN', null, ['球界の頭脳', '送球B'], 7],
-      ['梅野 隆太郎', 'C', [], 'RR', 34, 'bench', 'JPN', null, ['守備職人'], 6],
-      ['才木 浩人', 'P',  [], 'RR', 27, 'star', 'JPN', 'SP', ['ノビB', '奪三振', '重い球'], 4],
-      ['村上 頌樹', 'P',  [], 'RL', 27, 'star', 'JPN', 'SP', ['精密機械', 'リリース○'], 4],
-      ['岩崎 優',   'P',  [], 'LL', 34, 'regular', 'JPN', 'CL', ['キレ○', '打たれ強さB'], 4],
-      ['桐敷 拓馬', 'P',  [], 'LL', 26, 'regular', 'JPN', 'RP', ['鉄腕', '対左打者B'], 4],
-      ['ビーズリー', 'P', [], 'RR', 30, 'regular', 'USA', 'SP', ['奪三振', '闘志'], 4]
+      { name: '才木浩人', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 35, bats: '右投右打',
+        velo: [148, 155], ctrl: 72, stam: 82, pitches: [{ name: 'フォーク', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: ['奪三振'] },
+      { name: '村上頌樹', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 41, bats: '右投右打',
+        velo: [144, 150], ctrl: 80, stam: 82, pitches: [{ name: 'カットボール', dir: 'RIGHT', level: 4 }, { name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 3 }], abil: ['キレ○'] },
+      { name: '石井大智', isP: true, pos: 'P', role: 'RP', tier: 'star', first: true, age: 29, num: 69, bats: '右投右打',
+        velo: [150, 157], ctrl: 74, stam: 35, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'フォーク', dir: 'DOWN', level: 4 }], abil: ['対ピンチ', 'ノビB'] },
+      { name: '岩崎優', isP: true, pos: 'P', role: 'CL', tier: 'regular', first: true, age: 35, num: 13, bats: '左投左打',
+        velo: [142, 148], ctrl: 74, stam: 36, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: ['対左打者'] },
+      { name: '佐藤輝明', isP: false, pos: '3B', tier: 'star', first: true, age: 27, num: 8, bats: '左投左打',
+        bat: { traj: 4, con: 60, pow: 86, tak: 54, eye: 68, spd: 68, arm: 82, fld: 66, cat: 54 }, abil: ['パワーヒッター', 'プルヒッター'] },
+      { name: '森下翔太', isP: false, pos: 'RF', tier: 'star', first: true, age: 26, num: 1, bats: '右投右打',
+        bat: { traj: 3, con: 68, pow: 78, tak: 68, eye: 70, spd: 66, arm: 76, fld: 70, cat: 54 }, abil: ['チャンス', '広角打法'] },
+      { name: '近本光司', isP: false, pos: 'CF', tier: 'star', first: true, age: 32, num: 5, bats: '左投左打',
+        bat: { traj: 2, con: 72, pow: 52, tak: 76, eye: 74, spd: 84, arm: 64, fld: 82, cat: 56 }, abil: ['アベレージヒッター', '盗塁B'] },
+      { name: '中野拓夢', isP: false, pos: '2B', tier: 'regular', first: true, age: 30, num: 51, bats: '右投左打',
+        bat: { traj: 2, con: 65, pow: 44, tak: 75, eye: 66, spd: 76, arm: 66, fld: 78, cat: 56 }, abil: ['流し打ち', 'バント○'] },
+      { name: '大山悠輔', isP: false, pos: '1B', tier: 'regular', first: true, age: 32, num: 3, bats: '右投右打',
+        bat: { traj: 3, con: 64, pow: 74, tak: 66, eye: 78, spd: 44, arm: 66, fld: 72, cat: 54 }, abil: ['選球眼'] }
     ],
-    // 横浜DeNAベイスターズ (DB)
+
     DB: [
-      ['牧 秀悟',   '2B', ['1B', '3B'], 'RR', 28, 'star', 'JPN', null, ['アーチスト', 'チャンスB', '固め打ち'], 4],
-      ['佐野 恵太', 'LF', ['1B', 'RF'], 'RL', 31, 'star', 'JPN', null, ['アベレージヒッター', '流し打ち'], 4],
-      ['宮崎 敏郎', '3B', ['1B'], 'RR', 37, 'star', 'JPN', null, ['安打製造機', '粘り打ち', '選球眼'], 4],
-      ['桑原 将志', 'CF', ['LF', 'RF'], 'RR', 32, 'regular', 'JPN', null, ['守備職人', '固め打ち'], 4],
-      ['度会 隆輝', 'RF', ['CF'], 'RL', 23, 'regular', 'JPN', null, ['固め打ち', '走塁B'], 4],
-      ['山本 祐大', 'C',  [], 'RR', 27, 'regular', 'JPN', null, ['送球B', 'レーザービーム'], 6],
-      ['オースティン', '1B', ['RF'], 'RR', 34, 'star', 'USA', null, ['パワーヒッター', '広角打法', 'ケガしにくさF'], 4],
-      ['東 克樹',   'P',  [], 'LL', 30, 'star', 'JPN', 'SP', ['精密機械', '緩急○', '対ピンチB'], 4],
-      ['バウアー',  'P',  [], 'RR', 35, 'star', 'USA', 'SP', ['鉄腕', 'ドクターK', '闘志'], 4],
-      ['森原 康平', 'P',  [], 'RR', 34, 'regular', 'JPN', 'CL', ['ノビB', 'キレ○'], 4],
-      ['伊勢 大夢', 'P',  [], 'RR', 28, 'regular', 'JPN', 'RP', ['重い球', '闘志'], 4]
+      { name: '東克樹', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 31, num: 11, bats: '左投左打',
+        velo: [144, 150], ctrl: 85, stam: 84, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 6 }, { name: 'カットボール', dir: 'RIGHT', level: 4 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: ['キレ○', '打たれ強さ'] },
+      { name: 'ケイ', isP: true, pos: 'P', role: 'SP', tier: 'regular', first: true, age: 31, num: 18, bats: '左投左打',
+        velo: [149, 156], ctrl: 62, stam: 76, pitches: [{ name: 'カットボール', dir: 'RIGHT', level: 4 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 4 }], abil: ['奪三振'] },
+      { name: '牧秀悟', isP: false, pos: '2B', tier: 'star', first: true, age: 28, num: 2, bats: '右投右打',
+        bat: { traj: 3, con: 70, pow: 80, tak: 72, eye: 64, spd: 54, arm: 70, fld: 74, cat: 56 }, abil: ['チャンス', '広角打法'] },
+      { name: '宮崎敏郎', isP: false, pos: '3B', tier: 'star', first: true, age: 38, num: 51, bats: '右投右打',
+        bat: { traj: 3, con: 74, pow: 70, tak: 84, eye: 76, spd: 38, arm: 62, fld: 66, cat: 50 }, abil: ['アベレージヒッター', '流し打ち'] },
+      { name: '佐野恵太', isP: false, pos: 'LF', tier: 'regular', first: true, age: 32, num: 7, bats: '左投左打',
+        bat: { traj: 3, con: 68, pow: 68, tak: 76, eye: 68, spd: 46, arm: 60, fld: 64, cat: 50 }, abil: ['流し打ち'] },
+      { name: '桑原将志', isP: false, pos: 'CF', tier: 'regular', first: true, age: 33, num: 1, bats: '右投右打',
+        bat: { traj: 2, con: 62, pow: 56, tak: 66, eye: 66, spd: 74, arm: 74, fld: 82, cat: 54 }, abil: ['チャンス'] }
     ],
-    // 広島東洋カープ (C)
+
     C: [
-      ['小園 海斗', 'SS', ['3B', '2B'], 'RL', 25, 'star', 'JPN', null, ['アベレージヒッター', '固め打ち', '走塁B'], 4],
-      ['秋山 翔吾', 'CF', ['LF'], 'RL', 37, 'regular', 'JPN', null, ['アベレージヒッター', '守備職人'], 4],
-      ['坂倉 将吾', 'C',  ['1B', '3B'], 'RL', 27, 'star', 'JPN', null, ['広角打法', '固め打ち'], 6],
-      ['菊池 涼介', '2B', [], 'RR', 36, 'regular', 'JPN', null, ['魔術師', '守備職人'], 4],
-      ['末包 昇大', 'RF', ['LF'], 'RR', 29, 'regular', 'JPN', null, ['パワーヒッター'], 4],
-      ['矢野 雅哉', 'SS', ['2B', '3B'], 'RL', 27, 'regular', 'JPN', null, ['魔術師', 'レーザービーム', '粘り打ち'], 4],
-      ['森下 暢仁', 'P',  [], 'RR', 28, 'star', 'JPN', 'SP', ['精密機械', '緩急○', '打たれ強さB'], 4],
-      ['床田 寛樹', 'P',  [], 'LL', 31, 'star', 'JPN', 'SP', ['尻上がり', '重い球'], 4],
-      ['栗林 良吏', 'P',  [], 'RR', 29, 'star', 'JPN', 'CL', ['ドクターK', 'キレ○', '強心臓'], 4],
-      ['島内 颯太郎', 'P', [], 'RR', 29, 'regular', 'JPN', 'RP', ['ノビB', '奪三振'], 4]
+      { name: '森下暢仁', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 29, num: 18, bats: '右投右打',
+        velo: [145, 152], ctrl: 76, stam: 82, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 5 }, { name: 'カットボール', dir: 'RIGHT', level: 4 }], abil: ['対ピンチ'] },
+      { name: '床田寛樹', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 31, num: 28, bats: '左投左打',
+        velo: [143, 149], ctrl: 75, stam: 82, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 5 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 4 }], abil: ['打たれ強さ'] },
+      { name: '栗林良吏', isP: true, pos: 'P', role: 'CL', tier: 'regular', first: true, age: 30, num: 20, bats: '右投右打',
+        velo: [147, 153], ctrl: 72, stam: 35, pitches: [{ name: 'フォーク', dir: 'DOWN', level: 5 }, { name: 'カットボール', dir: 'RIGHT', level: 3 }], abil: [] },
+      { name: '小園海斗', isP: false, pos: 'SS', tier: 'star', first: true, age: 26, num: 51, bats: '右投左打',
+        bat: { traj: 2, con: 70, pow: 60, tak: 76, eye: 64, spd: 78, arm: 76, fld: 76, cat: 56 }, abil: ['アベレージヒッター'] },
+      { name: '末包昇大', isP: false, pos: 'RF', tier: 'regular', first: true, age: 30, num: 52, bats: '右投右打',
+        bat: { traj: 3, con: 58, pow: 76, tak: 56, eye: 64, spd: 48, arm: 72, fld: 64, cat: 52 }, abil: ['パワーヒッター'] }
     ],
-    // 東京ヤクルトスワローズ (S)
+
     S: [
-      ['村上 宗隆', '3B', ['1B'], 'RL', 26, 'star', 'JPN', null, ['アーチスト', '威圧感', '選球眼', '三振'], 4],
-      ['長岡 秀樹', 'SS', ['2B'], 'RL', 24, 'star', 'JPN', null, ['アベレージヒッター', '守備職人'], 4],
-      ['山田 哲人', '2B', ['1B'], 'RR', 33, 'regular', 'JPN', null, ['パワーヒッター', '盗塁B', '選球眼'], 4],
-      ['サンタナ',  'RF', ['LF'], 'RR', 33, 'star', 'DOM', null, ['アベレージヒッター', '広角打法', 'パワーヒッター'], 4],
-      ['オスナ',    '1B', ['3B', 'LF'], 'RR', 33, 'star', 'VEN', null, ['パワーヒッター', '固め打ち', '勝負師'], 4],
-      ['塩見 泰隆', 'CF', [], 'RR', 32, 'regular', 'JPN', null, ['電光石火', 'パワーヒッター', 'ケガしにくさF'], 4],
-      ['中村 悠平', 'C',  [], 'RR', 35, 'regular', 'JPN', null, ['球界の頭脳', '送球B'], 7],
-      ['高橋 奎二', 'P',  [], 'LL', 28, 'regular', 'JPN', 'SP', ['奪三振', 'ノビB', '四球'], 4],
-      ['吉村 貢司郎', 'P', [], 'RR', 28, 'regular', 'JPN', 'SP', ['キレ○', 'リリース○'], 4],
-      ['田口 麗斗', 'P',  [], 'LL', 30, 'regular', 'JPN', 'RP', ['対ピンチB', '闘志'], 4]
+      { name: '高橋奎二', isP: true, pos: 'P', role: 'SP', tier: 'regular', first: true, age: 29, num: 47, bats: '左投左打',
+        velo: [145, 152], ctrl: 62, stam: 74, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }], abil: [] },
+      { name: '村上宗隆', isP: false, pos: '3B', tier: 'star', first: true, age: 26, num: 55, bats: '右投左打',
+        bat: { traj: 4, con: 65, pow: 92, tak: 56, eye: 84, spd: 58, arm: 70, fld: 60, cat: 52 }, abil: ['アーチスト', '選球眼', '三振'] },
+      { name: '山田哲人', isP: false, pos: '2B', tier: 'regular', first: true, age: 34, num: 1, bats: '右投右打',
+        bat: { traj: 3, con: 58, pow: 74, tak: 58, eye: 68, spd: 66, arm: 64, fld: 66, cat: 52 }, abil: [] },
+      { name: '長岡秀樹', isP: false, pos: 'SS', tier: 'regular', first: true, age: 25, num: 7, bats: '右投左打',
+        bat: { traj: 2, con: 68, pow: 54, tak: 76, eye: 64, spd: 68, arm: 72, fld: 76, cat: 56 }, abil: ['流し打ち'] },
+      { name: 'オスナ', isP: false, pos: '1B', tier: 'regular', first: true, age: 33, num: 13, bats: '右投右打',
+        bat: { traj: 3, con: 62, pow: 76, tak: 62, eye: 62, spd: 46, arm: 68, fld: 68, cat: 52 }, abil: ['チャンス'] }
     ],
-    // 中日ドラゴンズ (D)
+
     D: [
-      ['岡林 勇希', 'CF', ['RF', 'LF'], 'RL', 24, 'star', 'JPN', null, ['安打製造機', 'レーザービーム', '走塁B'], 4],
-      ['細川 成也', 'RF', ['LF', '1B'], 'RR', 27, 'star', 'JPN', null, ['アーチスト', 'パワーヒッター', '三振'], 4],
-      ['石川 昂弥', '3B', ['1B'], 'RR', 24, 'regular', 'JPN', null, ['パワーヒッター', '広角打法'], 4],
-      ['福永 裕基', '2B', ['3B', '1B'], 'RR', 29, 'regular', 'JPN', null, ['アベレージヒッター', '流し打ち'], 4],
-      ['村松 開人', 'SS', ['2B'], 'RL', 25, 'regular', 'JPN', null, ['守備職人', '粘り打ち'], 4],
-      ['木下 拓哉', 'C',  [], 'RR', 34, 'regular', 'JPN', null, ['送球B'], 6],
-      ['高橋 宏斗', 'P',  [], 'RR', 23, 'star', 'JPN', 'SP', ['怪童', 'ドクターK', '重い球', '対ピンチB'], 4],
-      ['小笠原 慎之介', 'P', [], 'LL', 28, 'regular', 'JPN', 'SP', ['尻上がり', '打たれ強さB'], 4],
-      ['松山 晋也', 'P',  [], 'RR', 25, 'star', 'JPN', 'CL', ['ノビB', '奪三振', '重い球'], 4],
-      ['清水 達也', 'P',  [], 'RR', 26, 'regular', 'JPN', 'RP', ['キレ○', '闘志'], 4]
+      { name: '高橋宏斗', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 24, num: 19, bats: '右投右打',
+        velo: [151, 158], ctrl: 76, stam: 84, pitches: [{ name: 'スプリット', dir: 'DOWN', level: 6 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'シュート', dir: 'LEFT', level: 3 }], abil: ['奪三振', 'キレ○', 'ノビB'] },
+      { name: '松山晋也', isP: true, pos: 'P', role: 'CL', tier: 'star', first: true, age: 26, num: 218, bats: '右投左打',
+        velo: [151, 158], ctrl: 72, stam: 38, pitches: [{ name: 'フォーク', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }], abil: ['奪三振', '対ピンチ'] },
+      { name: '細川成也', isP: false, pos: 'RF', tier: 'star', first: true, age: 28, num: 55, bats: '右投右打',
+        bat: { traj: 4, con: 64, pow: 82, tak: 60, eye: 66, spd: 46, arm: 76, fld: 66, cat: 52 }, abil: ['パワーヒッター', 'プルヒッター'] },
+      { name: '石川昂弥', isP: false, pos: '3B', tier: 'regular', first: true, age: 25, num: 2, bats: '右投右打',
+        bat: { traj: 3, con: 60, pow: 72, tak: 62, eye: 62, spd: 48, arm: 70, fld: 66, cat: 52 }, abil: [] },
+      { name: '岡林勇希', isP: false, pos: 'CF', tier: 'regular', first: true, age: 24, num: 1, bats: '右投左打',
+        bat: { traj: 2, con: 68, pow: 44, tak: 78, eye: 64, spd: 82, arm: 72, fld: 80, cat: 54 }, abil: ['流し打ち', '盗塁B'] }
     ],
-    // 福岡ソフトバンクホークス (H)
+
+    // ==================== パ・リーグ ====================
     H: [
-      ['近藤 健介', 'LF', ['RF', '1B'], 'RL', 32, 'star', 'JPN', null, ['安打製造機', '選球眼', '広角打法'], 4],
-      ['柳田 悠岐', 'RF', ['CF'], 'RL', 37, 'star', 'JPN', null, ['アーチスト', '威圧感', '広角砲'], 4],
-      ['山川 穂高', '1B', [], 'RR', 34, 'star', 'JPN', null, ['アーチスト', 'パワーヒッター', '三振'], 4],
-      ['周東 佑京', 'CF', ['2B', 'SS'], 'RL', 30, 'star', 'JPN', null, ['電光石火', '盗塁B', '走塁B'], 4],
-      ['栗原 陵矢', '3B', ['1B', 'LF'], 'RL', 29, 'star', 'JPN', null, ['広角打法', 'チャンスB'], 4],
-      ['今宮 健太', 'SS', [], 'RR', 34, 'regular', 'JPN', null, ['魔術師', '守備職人'], 4],
-      ['牧原 大成', '2B', ['CF', '3B'], 'RL', 33, 'regular', 'JPN', null, ['固め打ち', '守備職人'], 4],
-      ['海野 隆司', 'C',  [], 'RR', 28, 'regular', 'JPN', null, ['送球B'], 6],
-      ['有原 航平', 'P',  [], 'RR', 33, 'star', 'JPN', 'SP', ['精密機械', '打たれ強さB', '重い球'], 4],
-      ['モイネロ',  'P',  [], 'LL', 30, 'star', 'CUB', 'SP', ['ドクターK', '驚異の切れ味', 'ノビB'], 4],
-      ['オスナ',    'P',  [], 'RR', 31, 'star', 'MEX', 'CL', ['精密機械', '強心臓', 'リリース○'], 4],
-      ['徐 若熙',   'P',  [], 'RR', 25, 'regular', 'TPE', 'SP', ['ノビB', '奪三振', 'キレ○'], 4]
+      { name: '有原航平', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 34, num: 17, bats: '右投右打',
+        velo: [145, 151], ctrl: 78, stam: 84, pitches: [{ name: 'カットボール', dir: 'RIGHT', level: 4 }, { name: 'シンカー', dir: 'DOWN_LEFT', level: 4 }, { name: 'フォーク', dir: 'DOWN', level: 3 }], abil: ['打たれ強さ'] },
+      { name: 'モイネロ', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 31, num: 35, bats: '左投左打',
+        velo: [150, 157], ctrl: 74, stam: 78, pitches: [{ name: 'カーブ', dir: 'DOWN_RIGHT', level: 5 }, { name: 'チェンジアップ', dir: 'DOWN', level: 5 }], abil: ['奪三振', 'キレ○'] },
+      { name: 'オスナ', isP: true, pos: 'P', role: 'CL', tier: 'star', first: true, age: 31, num: 44, bats: '右投右打',
+        velo: [149, 156], ctrl: 76, stam: 36, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 5 }, { name: 'チェンジアップ', dir: 'DOWN', level: 3 }], abil: ['対ピンチ'] },
+      { name: '近藤健介', isP: false, pos: 'LF', tier: 'star', first: true, age: 33, num: 3, bats: '右投左打',
+        bat: { traj: 2, con: 78, pow: 72, tak: 86, eye: 88, spd: 52, arm: 64, fld: 66, cat: 52 }, abil: ['安打製造機', '選球眼', '広角打法'] },
+      { name: '栗原陵矢', isP: false, pos: '3B', tier: 'star', first: true, age: 30, num: 24, bats: '右投左打',
+        bat: { traj: 3, con: 68, pow: 76, tak: 70, eye: 72, spd: 58, arm: 72, fld: 70, cat: 56 }, abil: ['チャンス'] },
+      { name: '柳田悠岐', isP: false, pos: 'RF', tier: 'star', first: true, age: 38, num: 9, bats: '右投左打',
+        bat: { traj: 4, con: 68, pow: 82, tak: 66, eye: 78, spd: 56, arm: 80, fld: 66, cat: 52 }, abil: ['パワーヒッター', '選球眼'] },
+      { name: '今宮健太', isP: false, pos: 'SS', tier: 'regular', first: true, age: 35, num: 6, bats: '右投右打',
+        bat: { traj: 2, con: 62, pow: 56, tak: 72, eye: 64, spd: 64, arm: 82, fld: 84, cat: 56 }, abil: ['守備職人'] }
     ],
-    // 北海道日本ハムファイターズ (F)
+
     F: [
-      ['万波 中正', 'RF', ['CF'], 'RR', 26, 'star', 'JPN', null, ['アーチスト', 'レーザービーム', 'パワーヒッター'], 4],
-      ['清宮 幸太郎', '1B', ['3B', 'LF'], 'RL', 26, 'star', 'JPN', null, ['パワーヒッター', '広角打法'], 4],
-      ['水谷 瞬',   'LF', ['RF'], 'RR', 25, 'regular', 'JPN', null, ['アベレージヒッター', '固め打ち'], 4],
-      ['郡司 裕也', '3B', ['C', '1B'], 'RR', 28, 'regular', 'JPN', null, ['流し打ち', '選球眼'], 5],
-      ['水野 達稀', 'SS', ['2B'], 'RL', 25, 'regular', 'JPN', null, ['守備職人', '走塁B'], 4],
-      ['田宮 裕涼', 'C',  [], 'RL', 25, 'regular', 'JPN', null, ['アベレージヒッター', '送球B', 'レーザービーム'], 6],
-      ['レイエス',  '1B', ['LF'], 'RR', 30, 'star', 'DOM', null, ['アーチスト', 'パワーヒッター', '威圧感'], 4],
-      ['伊藤 大海', 'P',  [], 'RL', 28, 'star', 'JPN', 'SP', ['鉄腕', '奪三振', '闘志', '緩急○'], 4],
-      ['山崎 福也', 'P',  [], 'LL', 33, 'regular', 'JPN', 'SP', ['精密機械', '緩急○'], 4],
-      ['古林 睿煬', 'P',  [], 'RR', 25, 'star', 'TPE', 'SP', ['怪童', 'ノビB', '奪三振'], 4],
-      ['孫 易磊',   'P',  [], 'RL', 21, 'prospect', 'TPE', 'SP', ['ノビB', '闘志'], 4],
-      ['田中 正義', 'P',  [], 'RR', 31, 'regular', 'JPN', 'CL', ['ノビB', '重い球'], 4]
+      { name: '伊藤大海', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 29, num: 17, bats: '右投右打',
+        velo: [147, 154], ctrl: 78, stam: 88, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 5 }, { name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 3 }], abil: ['スタミナB', '打たれ強さ'] },
+      { name: '古林睿煬', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 26, num: 21, bats: '右投左打',
+        velo: [149, 156], ctrl: 68, stam: 78, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }], abil: ['奪三振', 'キレ○'] },
+      { name: '孫易磊', isP: true, pos: 'P', role: 'RP', tier: 'prospect', first: true, age: 21, num: 196, bats: '右投左打',
+        velo: [148, 155], ctrl: 64, stam: 42, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'チェンジアップ', dir: 'DOWN', level: 3 }], abil: ['ノビB'] },
+      { name: '万波中正', isP: false, pos: 'RF', tier: 'star', first: true, age: 26, num: 66, bats: '右投右打',
+        bat: { traj: 4, con: 62, pow: 84, tak: 56, eye: 66, spd: 68, arm: 90, fld: 76, cat: 54 }, abil: ['パワーヒッター', 'レーザービーム'] },
+      { name: '清宮幸太郎', isP: false, pos: '1B', tier: 'regular', first: true, age: 27, num: 21, bats: '右投左打',
+        bat: { traj: 3, con: 64, pow: 76, tak: 64, eye: 70, spd: 48, arm: 64, fld: 62, cat: 50 }, abil: ['プルヒッター'] },
+      { name: 'レイエス', isP: false, pos: '1B', tier: 'star', first: true, age: 31, num: 99, bats: '両投両打',
+        bat: { traj: 4, con: 64, pow: 85, tak: 58, eye: 66, spd: 46, arm: 68, fld: 62, cat: 50 }, abil: ['パワーヒッター'] }
     ],
-    // 千葉ロッテマリーンズ (M)
+
     M: [
-      ['ポランコ',  'LF', ['RF'], 'LL', 34, 'star', 'DOM', null, ['パワーヒッター', '広角砲'], 4],
-      ['ソト',      '1B', ['2B'], 'RR', 37, 'star', 'PUR', null, ['パワーヒッター', 'チャンスB'], 4],
-      ['藤岡 裕大', '2B', ['SS', '3B'], 'RL', 32, 'regular', 'JPN', null, ['選球眼', '守備職人'], 4],
-      ['佐藤 都志也', 'C', ['1B'], 'RL', 28, 'star', 'JPN', null, ['アベレージヒッター', '流し打ち'], 6],
-      ['藤原 恭大', 'CF', ['RF'], 'LL', 25, 'regular', 'JPN', null, ['走塁B', '固め打ち'], 4],
-      ['安田 尚憲', '3B', ['1B'], 'RL', 27, 'regular', 'JPN', null, ['選球眼', '流し打ち'], 4],
-      ['友杉 篤輝', 'SS', ['2B'], 'RR', 25, 'regular', 'JPN', null, ['守備職人', '盗塁B'], 4],
-      ['種市 篤暉', 'P',  [], 'RR', 27, 'star', 'JPN', 'SP', ['ドクターK', '奪三振', 'ノビB'], 4],
-      ['小島 和哉', 'P',  [], 'LL', 29, 'star', 'JPN', 'SP', ['鉄腕', '打たれ強さB'], 4],
-      ['益田 直也', 'P',  [], 'RR', 36, 'regular', 'JPN', 'CL', ['キレ○', '闘志'], 4],
-      ['鈴木 昭汰', 'P',  [], 'LL', 27, 'regular', 'JPN', 'RP', ['ノビB', '奪三振'], 4]
+      { name: '種市篤暉', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 16, bats: '右投右打',
+        velo: [148, 155], ctrl: 66, stam: 82, pitches: [{ name: 'フォーク', dir: 'DOWN', level: 6 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: ['奪三振'] },
+      { name: '小島和哉', isP: true, pos: 'P', role: 'SP', tier: 'regular', first: true, age: 30, num: 14, bats: '左投左打',
+        velo: [142, 148], ctrl: 76, stam: 80, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'カットボール', dir: 'RIGHT', level: 3 }], abil: [] },
+      { name: '益田直也', isP: true, pos: 'P', role: 'CL', tier: 'regular', first: true, age: 37, num: 52, bats: '右投右打',
+        velo: [143, 149], ctrl: 72, stam: 35, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'フォーク', dir: 'DOWN', level: 4 }], abil: [] },
+      { name: '藤原恭大', isP: false, pos: 'CF', tier: 'regular', first: true, age: 26, num: 2, bats: '左投左打',
+        bat: { traj: 2, con: 62, pow: 62, tak: 64, eye: 64, spd: 82, arm: 72, fld: 74, cat: 54 }, abil: ['走塁B'] },
+      { name: 'ポランコ', isP: false, pos: '1B', tier: 'star', first: true, age: 35, num: 22, bats: '左投左打',
+        bat: { traj: 4, con: 60, pow: 84, tak: 54, eye: 68, spd: 44, arm: 66, fld: 60, cat: 50 }, abil: ['パワーヒッター', '三振'] }
     ],
-    // 東北楽天ゴールデンイーグルス (E)
+
     E: [
-      ['辰己 涼介', 'CF', ['RF', 'LF'], 'RL', 29, 'star', 'JPN', null, ['安打製造機', '魔術師', 'レーザービーム'], 4],
-      ['浅村 栄斗', '1B', ['2B', '3B'], 'RR', 35, 'star', 'JPN', null, ['アーチスト', 'チャンスB', '広角打法'], 4],
-      ['小深田 大翔', '2B', ['SS', 'LF'], 'RL', 30, 'regular', 'JPN', null, ['電光石火', '盗塁B', '粘り打ち'], 4],
-      ['村林 一輝', 'SS', ['3B', '2B'], 'RR', 28, 'regular', 'JPN', null, ['守備職人', '固め打ち'], 4],
-      ['鈴木 大地', '3B', ['1B', '2B'], 'RL', 36, 'regular', 'JPN', null, ['粘り打ち', '代打○', '逆境○'], 4],
-      ['太田 光',   'C',  [], 'RR', 29, 'regular', 'JPN', null, ['送球B'], 6],
-      ['早川 隆久', 'P',  [], 'LL', 27, 'star', 'JPN', 'SP', ['ドクターK', '精密機械', 'キレ○'], 4],
-      ['岸 孝之',   'P',  [], 'RR', 41, 'regular', 'JPN', 'SP', ['精密機械', '緩急○'], 4],
-      ['則本 昂大', 'P',  [], 'RR', 35, 'star', 'JPN', 'CL', ['奪三振', '闘志', '強心臓'], 4],
-      ['宋 家豪',   'P',  [], 'RR', 33, 'regular', 'TPE', 'RP', ['重い球', '対ピンチB'], 4]
+      { name: '早川隆久', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 21, bats: '左投左打',
+        velo: [146, 153], ctrl: 72, stam: 82, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 5 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 4 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: ['キレ○'] },
+      { name: '宋家豪', isP: true, pos: 'P', role: 'RP', tier: 'regular', first: true, age: 34, num: 43, bats: '左投左打',
+        velo: [146, 152], ctrl: 68, stam: 38, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 4 }, { name: 'フォーク', dir: 'DOWN', level: 3 }], abil: ['対ピンチ'] },
+      { name: '浅村栄斗', isP: false, pos: '2B', tier: 'star', first: true, age: 36, num: 3, bats: '右投右打',
+        bat: { traj: 3, con: 64, pow: 78, tak: 64, eye: 82, spd: 44, arm: 66, fld: 64, cat: 52 }, abil: ['選球眼', 'チャンス'] },
+      { name: '小深田大翔', isP: false, pos: 'SS', tier: 'regular', first: true, age: 31, num: 0, bats: '右投左打',
+        bat: { traj: 2, con: 62, pow: 48, tak: 72, eye: 68, spd: 80, arm: 68, fld: 74, cat: 54 }, abil: ['盗塁B'] },
+      { name: '辰己涼介', isP: false, pos: 'CF', tier: 'star', first: true, age: 29, num: 8, bats: '右投左打',
+        bat: { traj: 2, con: 66, pow: 64, tak: 70, eye: 68, spd: 80, arm: 76, fld: 84, cat: 56 }, abil: ['守備職人', '走塁B'] }
     ],
-    // オリックス・バファローズ (B)
-    B: [
-      ['森 友哉',   'C',  ['RF', '1B'], 'RL', 30, 'star', 'JPN', null, ['アベレージヒッター', '広角打法', 'パワーヒッター'], 6],
-      ['頓宮 裕真', '1B', ['C'], 'RR', 29, 'regular', 'JPN', null, ['パワーヒッター', '固め打ち'], 5],
-      ['紅林 弘太郎', 'SS', ['3B'], 'RR', 24, 'star', 'JPN', null, ['チャンスB', '守備職人'], 4],
-      ['西川 龍馬', 'LF', ['CF', '3B'], 'RL', 31, 'star', 'JPN', null, ['安打製造機', '流し打ち'], 4],
-      ['宗 佑磨',   '3B', ['CF'], 'RL', 29, 'regular', 'JPN', null, ['守備職人', '送球B'], 4],
-      ['太田 椋',   '2B', ['1B', '3B'], 'RR', 25, 'regular', 'JPN', null, ['アベレージヒッター', '固め打ち'], 4],
-      ['中川 圭太', 'CF', ['1B', 'LF'], 'RR', 30, 'regular', 'JPN', null, ['アベレージヒッター', '勝負師'], 4],
-      ['宮城 大弥', 'P',  [], 'LL', 24, 'star', 'JPN', 'SP', ['精密機械', '緩急○', '奪三振', '対ピンチB'], 4],
-      ['山下 舜平大', 'P', [], 'RR', 23, 'star', 'JPN', 'SP', ['怪童', 'ノビB', '重い球'], 4],
-      ['曽谷 龍平', 'P',  [], 'LL', 25, 'regular', 'JPN', 'SP', ['奪三振', 'クロスファイヤー'], 4],
-      ['平野 佳寿', 'P',  [], 'RR', 42, 'regular', 'JPN', 'CL', ['キレ○', '打たれ強さB'], 4]
+
+    Bs: [
+      { name: '宮城大弥', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 25, num: 13, bats: '左投左打',
+        velo: [146, 153], ctrl: 76, stam: 82, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 5 }, { name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'カーブ', dir: 'DOWN_RIGHT', level: 3 }], abil: ['キレ○', '対ピンチ'] },
+      { name: '曽谷龍平', isP: true, pos: 'P', role: 'SP', tier: 'regular', first: true, age: 26, num: 17, bats: '左投左打',
+        velo: [147, 154], ctrl: 66, stam: 76, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 4 }, { name: 'スライダー', dir: 'RIGHT', level: 3 }], abil: [] },
+      { name: '紅林弘太郎', isP: false, pos: 'SS', tier: 'regular', first: true, age: 24, num: 24, bats: '右投右打',
+        bat: { traj: 3, con: 64, pow: 68, tak: 66, eye: 62, spd: 56, arm: 76, fld: 74, cat: 54 }, abil: [] },
+      { name: '太田椋', isP: false, pos: '2B', tier: 'regular', first: true, age: 25, num: 1, bats: '右投右打',
+        bat: { traj: 2, con: 66, pow: 62, tak: 70, eye: 64, spd: 66, arm: 68, fld: 72, cat: 54 }, abil: ['流し打ち'] },
+      { name: '西川龍馬', isP: false, pos: 'LF', tier: 'star', first: true, age: 32, num: 7, bats: '右投左打',
+        bat: { traj: 2, con: 74, pow: 64, tak: 82, eye: 66, spd: 62, arm: 64, fld: 62, cat: 50 }, abil: ['アベレージヒッター', '流し打ち'] }
     ],
-    // 埼玉西武ライオンズ (L)
+
     L: [
-      ['源田 壮亮', 'SS', [], 'RL', 33, 'star', 'JPN', null, ['魔術師', '守備職人', '走塁B'], 4],
-      ['外崎 修汰', '2B', ['3B', 'RF'], 'RR', 33, 'regular', 'JPN', null, ['守備職人', '盗塁B', 'パンチ力'], 4],
-      ['佐藤 龍世', '3B', ['2B', '1B'], 'RR', 29, 'regular', 'JPN', null, ['選球眼', '粘り打ち'], 4],
-      ['西川 愛也', 'CF', ['RF', 'LF'], 'RL', 26, 'regular', 'JPN', null, ['守備職人', '固め打ち'], 4],
-      ['古賀 悠斗', 'C',  [], 'RR', 26, 'regular', 'JPN', null, ['送球B', 'レーザービーム'], 6],
-      ['林 安可',   'RF', ['LF'], 'LL', 28, 'regular', 'TPE', null, ['パワーヒッター', '広角打法'], 4],
-      ['今井 達也', 'P',  [], 'RR', 27, 'star', 'JPN', 'SP', ['怪童', 'ドクターK', 'ノビB', '闘志'], 4],
-      ['隅田 知一郎', 'P', [], 'LL', 26, 'star', 'JPN', 'SP', ['奪三振', 'キレ○', '緩急○'], 4],
-      ['武内 夏暉', 'P',  [], 'LL', 24, 'star', 'JPN', 'SP', ['精密機械', '打たれ強さB', 'リリース○'], 4],
-      ['平良 海馬', 'P',  [], 'RL', 26, 'star', 'JPN', 'CL', ['怪童', '重い球', '奪三振'], 4]
+      { name: '今井達也', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 28, num: 48, bats: '右投右打',
+        velo: [151, 159], ctrl: 68, stam: 82, pitches: [{ name: 'スライダー', dir: 'RIGHT', level: 5 }, { name: 'チェンジアップ', dir: 'DOWN', level: 4 }], abil: ['奪三振', 'ノビB'] },
+      { name: '隅田知一郎', isP: true, pos: 'P', role: 'SP', tier: 'star', first: true, age: 27, num: 16, bats: '左投左打',
+        velo: [144, 150], ctrl: 74, stam: 80, pitches: [{ name: 'チェンジアップ', dir: 'DOWN', level: 5 }, { name: 'スライダー', dir: 'RIGHT', level: 4 }], abil: [] },
+      { name: '外崎修汰', isP: false, pos: '2B', tier: 'regular', first: true, age: 34, num: 5, bats: '右投右打',
+        bat: { traj: 3, con: 62, pow: 68, tak: 66, eye: 72, spd: 68, arm: 74, fld: 76, cat: 56 }, abil: [] },
+      { name: '源田壮亮', isP: false, pos: 'SS', tier: 'star', first: true, age: 33, num: 6, bats: '右投左打',
+        bat: { traj: 2, con: 64, pow: 44, tak: 76, eye: 68, spd: 76, arm: 76, fld: 88, cat: 56 }, abil: ['守備職人', 'バント○'] }
     ]
   };
 
-  PawaSim.RealRosters = {
-    REAL_NPB_PLAYERS
+  const FILL_SURNAMES = [
+    '相沢', '青柳', '秋山', '浅野', '安達', '荒木', '有吉', '飯田', '五十嵐', '石橋',
+    '磯村', '市川', '稲葉', '岩田', '上田', '内田', '梅野', '大島', '大野', '大竹'
+  ];
+
+  function getTeamRoster(teamId) {
+    const specs = REAL_ROSTER_SPECS[teamId] || [];
+    const roster = specs.map((sp, idx) => {
+      const p = D().createPlayer({
+        name: sp.name,
+        teamId,
+        isPitcher: sp.isP,
+        mainPos: sp.isP ? 'P' : sp.pos,
+        roleSlot: sp.role || (sp.isP ? 'SP' : 'POS'),
+        tier: sp.tier || 'regular',
+        isFirstTeam: sp.first !== undefined ? sp.first : true,
+        age: sp.age || 27,
+        number: sp.num || (10 + idx),
+        batsThrows: sp.bats || '右投右打',
+        abilities: sp.abil || [],
+        batting: sp.bat ? {
+          trajectory: sp.bat.traj ?? 2,
+          contact: sp.bat.con ?? 55,
+          power: sp.bat.pow ?? 55,
+          takuda: sp.bat.tak ?? 55,
+          eye: sp.bat.eye ?? 55,
+          speed: sp.bat.spd ?? 55,
+          arm: sp.bat.arm ?? 55,
+          fielding: sp.bat.fld ?? 55,
+          catching: sp.bat.cat ?? 52
+        } : undefined,
+        pitching: sp.isP ? {
+          avgVelocity: sp.velo?.[0] ?? 145,
+          maxVelocity: sp.velo?.[1] ?? 151,
+          control: sp.ctrl ?? 65,
+          stamina: sp.stam ?? 60,
+          pitches: sp.pitches || []
+        } : undefined
+      });
+      return p;
+    });
+
+    // 補足一二軍深度至至少 48 人，確保 143 場例行賽輪值、牛棚與板凳調度充裕
+    let p1Count = roster.filter((x) => x.isPitcher && x.isFirstTeam).length;
+    let b1Count = roster.filter((x) => !x.isPitcher && x.isFirstTeam).length;
+    let seq = 1;
+
+    while (p1Count < 13) {
+      const isSp = p1Count < 6;
+      roster.push(D().createPlayer({
+        name: FILL_SURNAMES[seq % FILL_SURNAMES.length] + '投手',
+        teamId, isPitcher: true, mainPos: 'P',
+        roleSlot: isSp ? 'SP' : 'RP', tier: isSp ? 'regular' : 'bench',
+        isFirstTeam: true, number: 50 + seq++
+      }));
+      p1Count++;
+    }
+
+    const needPos = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
+    while (b1Count < 15) {
+      const pos = needPos[b1Count % needPos.length];
+      roster.push(D().createPlayer({
+        name: FILL_SURNAMES[(seq + 4) % FILL_SURNAMES.length] + '打者',
+        teamId, isPitcher: false, mainPos: pos,
+        tier: b1Count < 9 ? 'regular' : 'bench',
+        isFirstTeam: true, number: 60 + seq++
+      }));
+      b1Count++;
+    }
+
+    while (roster.length < 48) {
+      const isP = roster.filter((x) => x.isPitcher).length < 22;
+      roster.push(D().createPlayer({
+        name: FILL_SURNAMES[(seq + 8) % FILL_SURNAMES.length] + (isP ? '育成投' : '育成野'),
+        teamId, isPitcher: isP, mainPos: isP ? 'P' : needPos[seq % needPos.length],
+        tier: 'prospect', isFirstTeam: false, number: 100 + seq++
+      }));
+    }
+
+    return roster;
+  }
+
+  global.PawaRealRosters = {
+    getTeamRoster
   };
 })(window);
