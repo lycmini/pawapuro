@@ -1517,6 +1517,7 @@
   }
 
   // ==================== 2K. ドラフト指名完整版（12 指標列＋右側即時球探卡） ====================
+  ${state.scoutSystem?.lastLotteryResult ? '<div class="news-ticker-box" style="margin-bottom:8px;min-height:auto;">' + state.scoutSystem.lastLotteryResult + '</div>' : ''}
   function renderDraftPanel(state) {
     const pool = state.draftPool || [];
     const filter = state.draftFilter || 'ALL';
