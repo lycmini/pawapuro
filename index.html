@@ -2,42 +2,30 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>パワプロ風 NPB ペナント模擬器（1P / 2P 跨手機對決）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NPB パワプロ × プロスピ ペナント模擬器</title>
   <link rel="stylesheet" href="css/pawapuro-theme.css" />
-  <!-- WebRTC P2P 跨手機房間代碼連線（離線時仍可正常單機遊玩並使用離線同步代碼） -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
-  <div id="app-root" class="pawa-shell">
-    <!-- 頂部主控資訊列 -->
-    <header id="app-header" class="pawa-header"></header>
+  <div id="app"></div>
 
-    <!-- 雙人早送り同意請求／即時狀態橫幅 -->
-    <div id="app-banner" class="pawa-banner hidden"></div>
-
-    <!-- 主內容區 -->
-    <main id="app-main" class="pawa-main"></main>
-
-    <!-- 底部／行動裝置導覽列 -->
-    <nav id="app-nav" class="pawa-nav"></nav>
-  </div>
-
-  <!-- 選手能力卡／詳情彈窗 -->
-  <div id="app-modal" class="pawa-modal-backdrop hidden"></div>
-
-  <!-- 輕量提示吐司 -->
-  <div id="app-toast" class="pawa-toast-stack"></div>
-
-  <!-- 依相依順序載入 7 個模組 -->
-<script src="js/data-models.js"></script>
-<script src="js/sim-engine.js"></script>
-<script src="js/club-ops.js"></script>
-<script src="js/scouting-draft.js"></script>
-<script src="js/scout-system.js"></script>
-<script src="js/storage-sync.js"></script>
-<script src="js/real-rosters.js"></script>
-<script src="js/ui-views.js"></script>
-<script src="js/app.js"></script>
+  <!-- 1. 核心資料模型與常數 -->
+  <script src="js/data-models.js"></script>
+  <!-- 2. 投打模擬與平衡引擎 -->
+  <script src="js/sim-engine.js"></script>
+  <!-- 3. 球團經營與財務模組 -->
+  <script src="js/club-ops.js"></script>
+  <!-- 4. 選秀、外國人、FA 與自由契約名單池 -->
+  <script src="js/scouting-draft.js"></script>
+  <!-- 5. 國內／海外球探、盯哨追蹤與競合抽籤 -->
+  <script src="js/scout-system.js"></script>
+  <!-- 6. 存檔與同步模組 -->
+  <script src="js/storage-sync.js"></script>
+  <!-- 7. 12 球團現役真實陣容資料庫 -->
+  <script src="js/real-rosters.js"></script>
+  <!-- 8. 全畫面介面渲染器 -->
+  <script src="js/ui-views.js"></script>
+  <!-- 9. 主控制器與賽季循環 -->
+  <script src="js/app.js"></script>
 </body>
 </html>
