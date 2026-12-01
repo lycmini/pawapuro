@@ -1355,9 +1355,16 @@
         }
         return;
       }
-      if (act === 'pick-draft') {
-        const c = state.draftPool.find((x) => x.id === el.dataset.did);
-        const myTeam = state.teams[state.userTeamId];
+if (act === 'pick-draft') {
+        if (global.PawaScout) {
+          const res = global.PawaScout.executeDraftPickWithLottery(state, el.dataset.did);
+          if (!res.ok) { alert(res.msg); return; }
+          if (res.lotteryLost) alert(res.msg);
+          render();
+          return;
+        }
+        // （保留原本保底邏輯）
+      }
         if (!c || c.drafted) return;
         if (myTeam.roster.length >= 70) { alert('支配下已達 70 人上限！'); return; }
         if (!spendFunds(c.contractBonus)) return;
